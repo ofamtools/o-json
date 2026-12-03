@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The version string is now set at build time (`-X main.Version=`); released binaries no longer print `2.0.0-next`. A plain `go build` reports the VCS revision or `dev`.
+
 ## v1.4.0
 
 ### Added
