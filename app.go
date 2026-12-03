@@ -108,12 +108,13 @@ type helpModal struct {
 // App is the whole session. Handlers run one at a time on the engine loop
 // and change it in place; the view reads it.
 type App struct {
-	ring      *BufferRing
-	uis       map[int]*bufUI
-	wins      []*window
-	win, pane int // active window; pane 0 is the structure tree, 1 the data window
-	prompt    *prompt
-	jq        struct {
+	ring    *BufferRing
+	uis     map[int]*bufUI
+	wins    []*window
+	win     int    // active data window
+	focusID string // focused pane node (nodeTree, winNode(i), ...): the page frame's FocusID outside the prompt
+	prompt  *prompt
+	jq      struct {
 		val                any
 		err, expr          string
 		ok, ready, running bool // ok: val is a result; ready: it is the current query's
@@ -280,7 +281,7 @@ func (a *App) sync(s core.State) core.State {
 	if _, ok := AtPath(v, u.focus); !ok {
 		u.focus = resolvePath(v, u.focus)
 	}
-	follow := a.pane == 1 || a.follow
+	follow := a.focusScope() != scopeTree || a.follow
 	a.follow = false
 	if root := a.schema(b); follow && root != nil {
 		a.openTo(u, root, wildPath(u.focus))
@@ -301,15 +302,13 @@ func (a *App) sync(s core.State) core.State {
 			a.ensureEditor(w, a.buf(w.buf))
 		}
 	}
+	a.settleFocus()
 	f := s.Pages[pageID]
-	switch {
-	case a.prompt != nil:
+	if a.prompt != nil {
 		f.FocusID, f.Mode = nodePrompt, "prompt"
-	case a.pane == 0:
-		f.FocusID, f.Mode = nodeTree, "normal"
-	default:
-		f.FocusID, f.Mode = winNode(a.win), "normal"
-		if a.active().view == viewRaw {
+	} else {
+		f.FocusID, f.Mode = a.focusID, "normal"
+		if a.focusScope() == viewScopes[viewRaw] {
 			f.Mode = "vim"
 		}
 	}
@@ -552,7 +551,7 @@ func newShellWithReader(b *Buffer, configPath, readerName string) *otea.Shell {
 var modes = []core.Mode{{Name: "normal"}, {Name: "vim"}, {Name: "prompt"}, {Name: "pick"}, {Name: "files"}, {Name: "help"}}
 
 func newApp(cfg Config, b *Buffer) *App {
-	a := &App{ring: &BufferRing{}, uis: map[int]*bufUI{}, copy: cfg.Copy, fs: cfg.FS, cwd: cfg.Cwd, cfgDir: cfg.ConfigDir, notes: cfg.Notes, theme: ui.DefaultDarkTheme()}
+	a := &App{ring: &BufferRing{}, uis: map[int]*bufUI{}, copy: cfg.Copy, fs: cfg.FS, cwd: cfg.Cwd, cfgDir: cfg.ConfigDir, notes: cfg.Notes, theme: ui.DefaultDarkTheme(), focusID: nodeTree}
 	if a.fs == nil {
 		a.fs = pathpicker.OSFS{}
 	}
@@ -602,7 +601,7 @@ func newApp(cfg Config, b *Buffer) *App {
 // { or [ starts a document.
 func (a *App) startScratch(b *Buffer) {
 	w := a.active()
-	w.buf, w.view, w.ed, a.pane = b.ID, viewRaw, nil, 1
+	w.buf, w.view, w.ed, a.focusID = b.ID, viewRaw, nil, winNode(a.win)
 	a.ensureEditor(w, b)
 	w.ed.HandleKey("i")
 }
@@ -610,21 +609,24 @@ func (a *App) startScratch(b *Buffer) {
 // --- commands and bindings ------------------------------------------------------------
 
 // cmdTable lists the user commands: id, normal-mode keys, raw-editor keys
-// (both "|"-separated sequences) and the description.
-var cmdTable = [...][4]string{
-	{"view.table", "1", "alt+1", "Table view of the focused array (the column under the cursor shows in full)"},
-	{"view.nested", "2", "alt+2", "Nested data browser (h/l fold, v selects rows to fold)"},
-	{"view.pretty", "3", "alt+3", "Pretty JSON at the focused path (again: key: value lines)"},
-	{"view.raw", "4", "alt+4", "Raw text in a vim editor (again: the focused subtree only)"},
-	{"view.reader", "5", "alt+5", "Declarative reader / timeline view (switch back to raw JSON with 1-4)"},
+// (both "|"-separated sequences), the description, and two optional
+// columns for the key rows: the scope the keys bind in ("" = any pane) and a
+// when guard.
+var cmdTable = [...][6]string{
+	{"view.table", "1", "alt+1", "Table view of the focused array (the column under the cursor shows in full)", "", "count == null"},
+	{"view.nested", "2", "alt+2", "Nested data browser (h/l fold, v selects rows to fold)", "", "count == null"},
+	{"view.pretty", "3", "alt+3", "Pretty JSON at the focused path (again: key: value lines)", "", "count == null"},
+	{"view.raw", "4", "alt+4", "Raw text in a vim editor (again: the focused subtree only)", "", "count == null"},
+	{"view.reader", "5", "alt+5", "Declarative reader / timeline view (switch back to raw JSON with 1-4)", "", "count == null"},
 	{"reader.select", "g r", "", "Select a declarative reader (e.g. ai-session) or turn off"},
 	{"reader.toggle.thinking", "T", "", "Reader: toggle thinking blocks"},
 	{"reader.toggle.tools", "O", "", "Reader: toggle tool call/result blocks"},
 	{"reader.filter.tools", "P", "", "Reader: filter tool calls by regex/substring pattern"},
 	{"recipe.save", "", "", "Save the current pipeline as a reusable JSON recipe file"},
-	{"pane.toggle", "tab", "", "Switch between the structure tree and the data window"},
+	{"pane.toggle", "tab", "", "Next pane, in the order the panes are drawn"},
+	{"pane.focus", "", "", "Focus a pane by name: structure, data"},
 	{"pane.enter", "enter", "", "Open the data window from the tree, or fold the nested row"},
-	{"select.toggle", "space", "", "Select or unselect the field under the tree cursor (any depth)"},
+	{"select.toggle", "space", "", "Select or unselect the field under the tree cursor (any depth)", scopeTree},
 	{"select.clear", "esc", "", "Clear the visual rows, then the field selection"},
 	{"select.project", "p", "", "Project the selected fields as a pipeline step"},
 	{"flatten", "F", "", "Flatten the selected fields (or the subtree) to one row per deepest array element"},
@@ -668,12 +670,19 @@ var cmdTable = [...][4]string{
 	{"raw.fold.open", "", "z o", "Raw view: unfold enclosing JSON block"},
 	{"raw.fold.all", "", "z M", "Raw view: fold all nested JSON blocks"},
 	{"raw.fold.none", "", "z R", "Raw view: unfold all JSON blocks"},
-	{"nested.visual", "v", "", "Nested view: start or stop selecting rows"},
+	{"nested.visual", "v", "", "Nested view: start or stop selecting rows", viewScopes[viewNested]},
 	{"palette.open", ":", ":", "Commands (also :w :q :bn :bp :b :e PATH :enew :vs)"},
 	{"help.open", "?", "", "Keys active here"},
 	{"theme.cycle", "t|g t", "", "Next theme preset"},
 	{"density.cycle", "d|g d", "", "Next density: compact, balanced, spacious"},
 	{"app.close", "q|ctrl+c", "ctrl+c", "Quit (asks again with unsaved edits)"},
+}
+
+// cmdParams are the arguments a user command takes from a binding row, the
+// palette or the CLI.
+var cmdParams = map[string][]core.ParamSpec{
+	"pane.toggle": {{Name: "delta", Type: core.ParamInt, Default: 1, Description: "panes to move: 1 next, -1 previous"}},
+	"pane.focus":  {{Name: "pane", Type: core.ParamString, Required: true, Description: "pane name: structure, data"}},
 }
 
 var internalCmds = []string{"editor.key", "prompt.key", "prompt.accept", "prompt.cancel", "jq.chip", "jq.builder", "jq.result", "clipboard.done",
@@ -684,7 +693,7 @@ var internalCmds = []string{"editor.key", "prompt.key", "prompt.accept", "prompt
 func commandSpecs() []core.CommandSpec {
 	var out []core.CommandSpec
 	for _, c := range cmdTable {
-		out = append(out, core.CommandSpec{ID: c[0], Description: c[3], Tags: []string{"user"}})
+		out = append(out, core.CommandSpec{ID: c[0], Description: c[3], Tags: []string{"user"}, Params: cmdParams[c[0]]})
 	}
 	for _, id := range internalCmds {
 		out = append(out, core.CommandSpec{ID: id, Description: id})
@@ -706,15 +715,17 @@ func classBind(mode, cls, cmd string) core.Binding {
 func defaultBindings() []core.Binding {
 	var out []core.Binding
 	vimNormal := `facts.mode == "normal"`
+	prevPane := func(mode, when string) core.Binding {
+		bd := keyBind(mode, "shift+tab", "pane.toggle", when, map[string]any{"delta": -1})
+		bd.Hint = "Previous pane, in the order the panes are drawn"
+		return bd
+	}
 	for _, c := range cmdTable {
-		when := ""
-		if strings.HasPrefix(c[0], "view.") {
-			when = "count == null"
-		}
+		scope, when := c[4], c[5]
 		for _, k := range strings.Split(c[1], "|") {
 			if k != "" {
 				bd := keyBind("normal", k, c[0], when, nil)
-				bd.Hint = c[3]
+				bd.Scope, bd.Hint = scope, c[3]
 				out = append(out, bd)
 			}
 		}
@@ -724,7 +735,7 @@ func defaultBindings() []core.Binding {
 				if k == ":" || k == "=" || strings.HasPrefix(k, "z ") {
 					bd.When = vimNormal
 				}
-				bd.Hint = c[3]
+				bd.Scope, bd.Hint = scope, c[3]
 				out = append(out, bd)
 			}
 		}
@@ -737,7 +748,9 @@ func defaultBindings() []core.Binding {
 	out = append(out, keyBind("normal", "end", "motion.bottom", "", nil), keyBind("normal", "home", "motion.top", "", nil),
 		keyBind("normal", "down", "motion.down", "", nil), keyBind("normal", "up", "motion.up", "", nil),
 		keyBind("normal", "left", "motion.left", "", nil), keyBind("normal", "right", "motion.right", "", nil),
+		prevPane("normal", ""),
 		keyBind("vim", "tab", "pane.toggle", vimNormal, nil), keyBind("vim", "esc", "pane.toggle", vimNormal, nil),
+		prevPane("vim", vimNormal),
 		classBind("vim", core.ClassAny, "editor.key"),
 
 		keyBind("prompt", "enter", "prompt.accept", "", nil), keyBind("prompt", "esc", "prompt.cancel", "", nil), keyBind("prompt", "ctrl+c", "prompt.cancel", "", nil),
@@ -786,6 +799,7 @@ type hfn func(s core.State, c core.Command) (core.State, []core.Effect)
 func (a *App) wrap(f hfn) core.Handler {
 	return func(s core.State, c core.Command) core.StepResult {
 		a.w, a.h = s.Width, s.Height
+		a.adoptFocus(s)
 		if c.Actor.Kind == "user" {
 			a.prevConfirm, a.confirm = a.confirm, ""
 			a.status, a.tone = "", ""
@@ -827,7 +841,19 @@ var motionIDs = []string{"motion.down", "motion.up", "motion.left", "motion.righ
 
 func (a *App) engine() *core.Engine {
 	e := core.NewEngine(a.km)
-	h := func(id string, f hfn) { e.Handle(id, a.wrap(f)) }
+	scopes := cmdScopes()
+	// A command whose cmdTable row names a scope runs there; anywhere else
+	// it says where it works.
+	h := func(id string, f hfn) {
+		if scope := scopes[id]; scope != "" {
+			e.HandleScope(scope, id, a.wrap(f))
+			f = a.scopeHint(scope)
+		}
+		e.Handle(id, a.wrap(f))
+	}
+	for _, id := range focusCmds {
+		h(id, a.focusBuiltin)
+	}
 	for _, id := range motionIDs {
 		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
 			e.HandleScope(scope, id, a.wrap(f))
@@ -844,7 +870,7 @@ func (a *App) engine() *core.Engine {
 			return s, nil
 		},
 		"recipe.save": a.recipeSave, "recipe.load": a.recipeLoad,
-		"pane.toggle": a.paneToggle, "pane.enter": a.paneEnter, "select.toggle": a.selectToggle, "select.clear": a.selectClear,
+		"pane.toggle": a.paneToggle, "pane.focus": a.paneFocus, "pane.enter": a.paneEnter, "select.toggle": a.selectToggle, "select.clear": a.selectClear,
 		"select.project": a.project, "flatten": a.flatten, "flatten.inner": a.innerToggle, "shape.keyby": a.shape, "shape.entries": a.shape,
 		"shape.convert": a.shapeConvert, "shape.group": a.shape, "shape.hoist": a.shapeHoist, "shape.nest": a.shapeNest, "shape.transfer": a.shapeTransfer,
 		"column.rename": a.shape, "column.drop": a.shape, "sort.cycle": a.sortCycle,
@@ -1080,25 +1106,17 @@ func (a *App) setView(n int) hfn {
 	}
 }
 
-func (a *App) paneToggle(s core.State, c core.Command) (core.State, []core.Effect) {
-	a.pane = 1 - a.pane
-	return s, nil
-}
-
+// paneEnter folds the nested row in the nested view, and otherwise focuses
+// the data window (pane.focus {pane: data}).
 func (a *App) paneEnter(s core.State, c core.Command) (core.State, []core.Effect) {
-	if w := a.active(); a.pane == 1 && w.view == viewNested {
+	if a.focusScope() == viewScopes[viewNested] {
 		return a.nestedMotion(s, core.Command{ID: "motion.right"})
 	}
-	a.pane = 1
-	return s, nil
+	return a.paneFocus(s, core.Command{ID: "pane.focus", Args: map[string]any{"pane": "data"}})
 }
 
 func (a *App) visual(s core.State, c core.Command) (core.State, []core.Effect) {
 	w := a.active()
-	if a.pane != 1 || w.view != viewNested {
-		a.info("v selects rows in the nested view (2, then tab)")
-		return s, nil
-	}
 	if w.anchor >= 0 {
 		w.anchor = -1
 		return s, nil
@@ -1122,8 +1140,8 @@ func (a *App) treePath() (Path, bool) {
 
 func (a *App) selectToggle(s core.State, c core.Command) (core.State, []core.Effect) {
 	p, ok := a.treePath()
-	if a.pane != 0 || !ok {
-		a.info("space selects fields in the structure tree (tab goes there)")
+	if !ok {
+		a.info("space selects fields in the structure tree: it has no rows")
 		return s, nil
 	}
 	u := a.curUI()
@@ -1317,12 +1335,12 @@ func parentScope(parent Path) Path {
 func (a *App) fieldCtx() (Path, string, bool) {
 	b := a.cur()
 	p := a.curUI().focus
-	if a.pane == 0 {
+	if a.focusScope() == scopeTree {
 		var ok bool
 		if p, ok = a.treePath(); !ok {
 			return nil, "", false
 		}
-	} else if w := a.active(); w.view == viewTable {
+	} else if w := a.active(); a.focusScope() == viewScopes[viewTable] {
 		rel, root := a.relation(w, b)
 		_, col := a.tablePosFor(w, b, root, rel.Columns)
 		if col < 0 {
@@ -1345,11 +1363,11 @@ func (a *App) fieldCtx() (Path, string, bool) {
 // literal key of the focused field, so rename and drop work at any nesting
 // depth (e.g. orders[].customer.email -> scope orders[].customer, field email).
 func (a *App) ownerFieldCtx() (Path, string, bool) {
-	if a.pane == 1 && a.active().view == viewTable {
+	if a.focusScope() == viewScopes[viewTable] {
 		return a.fieldCtx()
 	}
 	var p Path
-	if a.pane == 0 {
+	if a.focusScope() == scopeTree {
 		var ok bool
 		if p, ok = a.treePath(); !ok {
 			return nil, "", false
@@ -1366,7 +1384,7 @@ func (a *App) ownerFieldCtx() (Path, string, bool) {
 func (a *App) shape(s core.State, c core.Command) (core.State, []core.Effect) {
 	if c.ID == "shape.entries" {
 		target := a.curUI().focus
-		if a.pane == 0 {
+		if a.focusScope() == scopeTree {
 			target, _ = a.treePath()
 		}
 		if x, _ := AtPath(a.display(a.cur()), target); childCount(x) == 0 || isList(x) {
@@ -1416,7 +1434,7 @@ func (a *App) activeTargets() []Path {
 	if len(u.sel) > 0 {
 		return slices.Clone(u.sel)
 	}
-	if a.pane == 0 {
+	if a.focusScope() == scopeTree {
 		if p, ok := a.treePath(); ok {
 			return []Path{p}
 		}
@@ -1608,7 +1626,7 @@ func (a *App) shapeTransfer(s core.State, c core.Command) (core.State, []core.Ef
 		srcUI.sel = nil
 	} else {
 		var p Path
-		if a.pane == 0 {
+		if a.focusScope() == scopeTree {
 			p, _ = a.treePath()
 		} else {
 			p = srcUI.focus
@@ -1731,7 +1749,7 @@ func (a *App) shapeTransfer(s core.State, c core.Command) (core.State, []core.Ef
 
 func (a *App) shapeConvert(s core.State, c core.Command) (core.State, []core.Effect) {
 	target := a.curUI().focus
-	if a.pane == 0 {
+	if a.focusScope() == scopeTree {
 		target, _ = a.treePath()
 	}
 	root, field, hasField := a.fieldCtx()
@@ -1838,7 +1856,7 @@ func (a *App) filterOpen(s core.State, c core.Command) (core.State, []core.Effec
 		b := a.cur()
 		v := a.display(b)
 		var root Path
-		if a.pane == 0 {
+		if a.focusScope() == scopeTree {
 			if tp, ok := a.treePath(); ok {
 				if ar, _, deep := deepArrayFor(InferSchema(v), tp); deep {
 					root = ar
@@ -2061,7 +2079,7 @@ func (a *App) jqStageSnippet(ch jqChipDef) string {
 // chipPath is the jq path of a field fieldCtx named: a table column is one
 // literal key (flattened names hold dots), any other field a nested path.
 func (a *App) chipPath(field string) string {
-	if a.pane == 1 && a.active().view == viewTable {
+	if a.focusScope() == viewScopes[viewTable] {
 		return jqPath(Path{pathKey(field)})
 	}
 	if p, err := ParsePath(field); err == nil && len(p) > 0 {
@@ -2470,7 +2488,7 @@ func (a *App) load(s core.State, c core.Command) (core.State, []core.Effect) {
 	if w := a.active(); w.view == viewRaw {
 		w.view = viewNested
 	}
-	a.pane = 0
+	a.focusID = nodeTree
 	a.note("opened " + nb.Name + " READ-ONLY · ctrl+e edits · ctrl+6 goes back")
 	return s, nil
 }
@@ -2545,9 +2563,10 @@ func (a *App) windowCmd(s core.State, c core.Command) (core.State, []core.Effect
 			i := slices.IndexFunc(list, func(b *Buffer) bool { return b.ID == w.buf })
 			nw.buf, nw.view = list[(i+1)%len(list)].ID, w.view
 		}
-		a.wins, a.win, a.pane = append(a.wins, nw), 1, 1
+		a.wins = append(a.wins, nw)
+		a.setFocus(winNode(1))
 	case "window.next":
-		a.win, a.pane = (a.win+1)%len(a.wins), 1
+		a.setFocus(winNode((a.win + 1) % len(a.wins)))
 	case "window.close", "window.only":
 		if len(a.wins) == 1 {
 			a.info("only one window")

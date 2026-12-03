@@ -50,7 +50,7 @@ func newV120Driver(t *testing.T, raw string) (*App, *driver) {
 }
 
 func treeWalkTo(a *App, d *driver, targetPath string) bool {
-	if a.pane != 0 {
+	if a.focusScope() != scopeTree {
 		d.keys("tab")
 	}
 	d.keys("g", "g")
