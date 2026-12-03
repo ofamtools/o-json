@@ -78,12 +78,10 @@ func readSource(name string, stdin io.Reader) (string, error) {
 // subcommand runs structure, flatten, query, convert, run, reader, timeline or
 // documents. --clipboard on any of them reads the clipboard in place of FILE.
 func subcommand(name string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	if name != "reader" {
-		var err error
-		if args, stdin, err = withClipboard(args, stdin); err != nil {
-			fmt.Fprintf(stderr, "o-json %s: %v\n", name, err)
-			return 1
-		}
+	var err error
+	if args, stdin, err = withClipboard(args, stdin); err != nil {
+		fmt.Fprintf(stderr, "o-json %s: %v\n", name, err)
+		return 1
 	}
 	switch name {
 	case "documents":
