@@ -242,6 +242,13 @@ func (g *jqGen) op(op Operation) string {
 			parts[i] = "get(" + jqPath(MustPath(f)) + ")"
 		}
 		return "rows((first(" + strings.Join(parts, ", ") + " | select(. != null and . != \"\" and . != [] and . != {})) // null) as $v | .[" + jqStr(op.Name) + "] = $v)"
+	case "cast":
+		if op.Mode == "json" && op.Field == "" {
+			if len(op.Path) == 0 {
+				return "fromjson"
+			}
+			return jqPath(op.Path) + " |= fromjson"
+		}
 	case "dedupe":
 		g.use("need")
 		keyExpr := "."

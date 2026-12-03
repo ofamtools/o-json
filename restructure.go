@@ -36,12 +36,12 @@ func normalizeRestructure(op Operation) (Operation, bool, error) {
 		return op, true, nil
 	case "cast":
 		if op.Mode == "" {
-			return op, true, fmt.Errorf("cast needs mode (string, number, int, bool)")
+			return op, true, fmt.Errorf("cast needs mode (string, number, int, bool, json)")
 		}
 		switch op.Mode {
-		case "string", "number", "int", "bool":
+		case "string", "number", "int", "bool", "json":
 		default:
-			return op, true, fmt.Errorf("cast mode %q is not string, number, int or bool", op.Mode)
+			return op, true, fmt.Errorf("cast mode %q is not string, number, int, bool or json", op.Mode)
 		}
 		return op, true, nil
 	case "dedupe":
@@ -99,7 +99,7 @@ func applyRestructure(v any, op Operation) (any, bool, error) {
 		out, err := opCoalesce(v, op.Fields, op.Name)
 		return out, true, err
 	case "cast":
-		out, err := opCast(v, op.Field, op.Mode)
+		out, err := opCast(v, op.Path, op.Field, op.Mode)
 		return out, true, err
 	case "dedupe":
 		out, err := opDedupe(v, op.Field)
@@ -160,8 +160,13 @@ func isEmptyValue(v any) bool {
 }
 
 // opCast coerces field values (or array scalar elements when field == "") to
-// string, number, int, or bool. Null stays null.
-func opCast(v any, field, mode string) (any, error) {
+// string, number, int, bool, or json. Null stays null. A path, when given,
+// casts the value at that path in place (a wildcard step reaches every
+// element) instead of a row field.
+func opCast(v any, path Path, field, mode string) (any, error) {
+	if len(path) > 0 {
+		return castAt(v, path, mode)
+	}
 	if field == "" {
 		if arr, ok := v.([]any); ok {
 			out := make([]any, len(arr))
@@ -191,11 +196,60 @@ func opCast(v any, field, mode string) (any, error) {
 	})
 }
 
+// castAt casts the value at p inside v. A missing key leaves v unchanged.
+func castAt(v any, p Path, mode string) (any, error) {
+	if len(p) == 0 {
+		return castValue(v, mode)
+	}
+	s := p[0]
+	switch t := v.(type) {
+	case []any:
+		if !s.Array && !s.Indexed {
+			return v, nil
+		}
+		out := append([]any{}, t...)
+		for i := range out {
+			if s.Indexed && i != s.Index {
+				continue
+			}
+			e, err := castAt(out[i], p[1:], mode)
+			if err != nil {
+				return nil, fmt.Errorf("cast %s: %w", p, err)
+			}
+			out[i] = e
+		}
+		return out, nil
+	case Object:
+		i := t.index(s.Key)
+		if s.Array || s.Indexed || i < 0 {
+			return v, nil
+		}
+		e, err := castAt(t[i].Value, p[1:], mode)
+		if err != nil {
+			return nil, fmt.Errorf("cast %s: %w", p, err)
+		}
+		out := append(Object{}, t...)
+		out[i].Value = e
+		return out, nil
+	}
+	return v, nil
+}
+
 func castValue(v any, mode string) (any, error) {
 	if v == nil {
 		return nil, nil
 	}
 	switch mode {
+	case "json":
+		s, ok := v.(string)
+		if !ok {
+			return nil, fmt.Errorf("cannot cast %s to json (a string is needed)", typeName(v))
+		}
+		out, err := ParseJSON(s)
+		if err != nil {
+			return nil, fmt.Errorf("cannot cast %q to json: %w", s, err)
+		}
+		return out, nil
 	case "string":
 		return jqString(v), nil
 	case "number":
