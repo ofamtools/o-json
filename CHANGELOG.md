@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The `?` help window moves and scrolls: `j`/`k`, `g g`/`G`, `ctrl+d`/`ctrl+u`, `ctrl+f`/`ctrl+b`, `ctrl+e`/`ctrl+y` and the arrow, page and home/end keys. The window is now an Ochazuke `table.Model`, which owns its cursor, scroll window and filter; before, o-json moved a number of its own on a table node the library drew with a fixed offset (and, from Ochazuke v1.17, a cached view), so nothing moved.
+
+### Added
+
+- `/` filters the help window (the library's filter trait rows: `/`, `n`/`N`, `ctrl+x`); typing happens in the new `help-filter` mode, where `enter` keeps the filter and `esc` clears it.
+- The help window's footer lists the keys that work in it, from the bindings, in place of a fixed hint. `help.hints: false` turns the footer off.
+- `when` guards in `bindings.json` can read settings (`settings.<key>`), so the library's `keys.slash` setting applies.
+
+### Changed
+
+- Requires Ochazuke v1.31.0 (was v1.1.0) and oden v1.1.0 (was v1.0.0).
+- Ochazuke's standard motions now include `ctrl+e`/`ctrl+y` (viewport scroll). o-json leaves them out of normal mode, where `ctrl+e` stays `edit.toggle` and the views do not scroll by line yet; the help window has them.
+
 ## v1.4.1
 
 ### Fixed
