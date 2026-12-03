@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,6 +50,39 @@ func TestRestructurePrimitives(t *testing.T) {
 		want := `[{"n":42,"i":3,"b":true,"s":"100"},{"n":7,"i":8,"b":false,"s":"true"},{"n":null,"i":null,"b":false,"s":null}]`
 		if got := compact(t, out); got != want {
 			t.Fatalf("cast got:\n%s\nwant:\n%s", got, want)
+		}
+	})
+
+	t.Run("cast json", func(t *testing.T) {
+		doc := MustParse(`{"a":"{\"z\":1,\"b\":[true]}","rows":[{"s":"[1]"},{"s":"{}"}],"n":3}`)
+		ops := []Operation{
+			{Kind: "cast", Path: MustPath("a"), Mode: "json"},
+			{Kind: "cast", Path: MustPath("rows[].s"), Mode: "json"},
+		}
+		out, err := ApplyPipeline(doc, ops)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := `{"a":{"z":1,"b":[true]},"rows":[{"s":[1]},{"s":{}}],"n":3}`
+		if got := compact(t, out); got != want {
+			t.Fatalf("got %s want %s", got, want)
+		}
+		if _, err := ApplyPipeline(doc, []Operation{{Kind: "cast", Path: MustPath("n"), Mode: "json"}}); err == nil {
+			t.Fatal("casting a number to json should fail")
+		}
+		prog := SynthesizeJQ(ops)
+		jqBin, lerr := exec.LookPath("jq")
+		if lerr != nil {
+			t.Skip("jq not installed")
+		}
+		cmd := exec.Command(jqBin, "-c", prog)
+		cmd.Stdin = strings.NewReader(`{"a":"{\"z\":1,\"b\":[true]}","rows":[{"s":"[1]"},{"s":"{}"}],"n":3}`)
+		jqOut, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("jq %q: %v", prog, err)
+		}
+		if got := strings.TrimSpace(string(jqOut)); got != want {
+			t.Fatalf("jq got %s want %s (prog %s)", got, want, prog)
 		}
 	})
 
