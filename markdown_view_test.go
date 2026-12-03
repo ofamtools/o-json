@@ -26,7 +26,7 @@ func TestMarkdownView(t *testing.T) {
 	if a.active().view != viewMarkdown {
 		t.Fatalf("6: view %d", a.active().view)
 	}
-	d.keys("tab", "tab", "g", "O")
+	d.keys("enter", "g", "O") // enter focuses the data window from the Documents pane
 	if f := d.frame(); !strings.Contains(f, "Contents") || a.active().md == nil || !a.active().md.m.ShowTOC {
 		t.Fatalf("g O does not show the outline:\n%s", f)
 	}
