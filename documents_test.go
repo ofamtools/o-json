@@ -60,6 +60,16 @@ func TestScanDocuments(t *testing.T) {
 			},
 			value: `[{"a":"}{"},{"title":"T"},{"b":2}]`,
 		},
+		{
+			name:      "brackets glued to an identifier are index or label suffixes, not documents",
+			raw:       "```mermaid\nA[\"x\"] --> B[\"y\"]\n```\nv = arr[\"k\"] f(1)[0] {\"id\":\"r\"} root:{\"n\":1}\n",
+			extracted: true,
+			want: []docWant{
+				{"object", OriginEmbedded, "r", 4, 22, `{"id":"r"}`},
+				{"object", OriginEmbedded, "1 key", 4, 38, `{"n":1}`},
+			},
+			value: `[{"id":"r"},{"n":1}]`,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

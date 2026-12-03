@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -219,6 +220,9 @@ func scanEmbedded(raw string, opts ScanOptions) []Document {
 		if c != '{' && c != '[' {
 			continue
 		}
+		if attachedToPrev(raw, i) {
+			continue
+		}
 		end := matchBracket(raw, i)
 		if end < 0 {
 			continue
@@ -240,6 +244,15 @@ func scanEmbedded(raw string, opts ScanOptions) []Document {
 		i = end - 1
 	}
 	return withNested(docs, opts)
+}
+
+// attachedToPrev reports whether the bracket at raw[i] directly follows an
+// identifier character (letter, digit, _) or a closing ) or ]. That makes it
+// an index, call or label suffix (arr["k"], list[0], A["label"]), not the
+// start of a standalone JSON value.
+func attachedToPrev(raw string, i int) bool {
+	r, _ := utf8.DecodeLastRuneInString(raw[:i])
+	return r == ')' || r == ']' || r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 // matchBracket returns the end (exclusive) of the bracket opened at raw[i],
