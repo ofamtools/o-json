@@ -12,7 +12,7 @@ import (
 )
 
 // InputFormats lists every explicit format accepted by --format / --from.
-var InputFormats = []string{"json", "jsonl", "jsonc", "yaml", "toml", "csv", "tsv"}
+var InputFormats = []string{"json", "jsonl", "jsonc", "yaml", "toml", "csv", "tsv", "embedded"}
 
 // OutputFormats lists every format accepted by convert --to.
 var OutputFormats = []string{"json", "jsonl", "jsonc", "yaml", "toml", "csv", "tsv", "md", "pretty", "minified"}
@@ -55,51 +55,30 @@ func InferInputFormat(path string) string {
 }
 
 // ParseFormat decodes raw according to an explicit opt-in format. When format is
-// empty, it preserves exact existing auto-handling for JSON and JSONL.
+// empty, it reads JSON, then JSONL, then (input.extract auto) the JSON objects
+// found inside text; ParseInput also returns the documents.
 func ParseFormat(raw, format string) (any, bool, error) {
-	f := NormalizeFormat(format)
+	p, err := ParseInput(raw, format, ScanOptions{})
+	return p.Value, p.JSONL, err
+}
+
+// parseOther decodes the explicit formats that hold one whole value.
+func parseOther(raw, f, format string) (any, error) {
 	switch f {
-	case "":
-		v, err := ParseJSON(raw)
-		if err == nil {
-			return v, false, nil
-		}
-		if errors.Is(err, ErrEmpty) {
-			return nil, false, err
-		}
-		w, derr := ParseDocument(raw)
-		if derr != nil {
-			if errOffset(derr, raw) > errOffset(err, raw) {
-				return nil, false, derr
-			}
-			return nil, false, err
-		}
-		return w, true, nil
 	case "json":
-		v, err := ParseJSON(raw)
-		return v, false, err
-	case "jsonl":
-		v, err := parseJSONLStrict(raw)
-		return v, true, err
+		return ParseJSON(raw)
 	case "jsonc":
-		stripped := StripJSONC(raw)
-		v, err := ParseJSON(stripped)
-		return v, false, err
+		return ParseJSON(StripJSONC(raw))
 	case "yaml":
-		v, err := ParseYAML(raw)
-		return v, false, err
+		return ParseYAML(raw)
 	case "toml":
-		v, err := ParseTOML(raw)
-		return v, false, err
+		return ParseTOML(raw)
 	case "csv":
-		v, err := ParseDelimited(raw, ',')
-		return v, false, err
+		return ParseDelimited(raw, ',')
 	case "tsv":
-		v, err := ParseDelimited(raw, '\t')
-		return v, false, err
-	default:
-		return nil, false, fmt.Errorf("unknown input format %q (use %s)", format, strings.Join(InputFormats, ", "))
+		return ParseDelimited(raw, '\t')
 	}
+	return nil, fmt.Errorf("unknown input format %q (use %s)", format, strings.Join(InputFormats, ", "))
 }
 
 // parseJSONLStrict reads raw as newline-delimited JSON, always returning an array

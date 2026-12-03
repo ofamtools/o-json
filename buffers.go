@@ -43,8 +43,11 @@ type Buffer struct {
 	ParseErr     error
 	Value        any
 	Structure    *Schema
-	JSONL        bool   // the text holds several top-level values
-	SourceFormat string // explicit input format ("" = auto JSON/JSONL)
+	JSONL        bool        // the text holds several top-level values
+	SourceFormat string      // explicit input format ("" = auto JSON/JSONL)
+	Docs         []Document  // the documents found in RawText (last text that parsed)
+	Extracted    bool        // Docs were found inside text that is not JSON/JSONL
+	Scan         ScanOptions // how documents are found (input.extract, documents.* settings)
 	Pipeline     []Operation
 	Undo         []Snapshot
 	Redo         []Snapshot
@@ -228,14 +231,16 @@ func (b *Buffer) parse(raw string) {
 	b.gen++
 	if strings.TrimSpace(raw) == "" {
 		b.Value, b.Structure, b.ParseErr, b.JSONL = nil, nil, nil, false
+		b.Docs, b.Extracted = nil, false
 		return
 	}
-	v, jsonl, err := ParseFormat(raw, b.SourceFormat)
+	p, err := ParseInput(raw, b.SourceFormat, b.Scan)
 	if err != nil {
 		b.ParseErr = err
 		return
 	}
-	b.Value, b.Structure, b.ParseErr, b.JSONL = v, InferSchema(v), nil, jsonl
+	b.Value, b.Structure, b.ParseErr, b.JSONL = p.Value, InferSchema(p.Value), nil, p.JSONL
+	b.Docs, b.Extracted = p.Docs, p.Extracted
 }
 
 // errOffset is the byte offset a parse error points at, or -1.
