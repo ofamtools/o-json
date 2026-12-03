@@ -365,9 +365,13 @@ func (a *App) docsPanel(b *Buffer, rows []docRow, listH int) ui.ViewNode {
 		nodes = []any{map[string]any{"label": "no documents found", "tone": "muted"}}
 	}
 	list := ui.ViewNode{ID: nodeDocs, Kind: ui.KindTree, Focusable: true, Scope: scopeDocs, Facts: paneFacts(facts, "documents", true), Box: fillBox(),
-		Props: map[string]any{"nodes": nodes, "selected": max(cur-start, 0), "offset": off - start, "guides": false}}
-	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: docsTitle(b),
-		Children: []ui.ViewNode{{Kind: ui.KindVStack, Box: fillBox(), Children: []ui.ViewNode{textLine("", "muted"), list}}}}
+		Props:   map[string]any{"nodes": nodes, "selected": max(cur-start, 0), "offset": off - start, "guides": false},
+		Padding: [4]int{1, 0, 0, 0}}
+	// The blank line is the list node's own top padding, not a node above
+	// it: the pane's node then starts on the panel's first row like the
+	// other panes, so ochazuke's row-then-column focus order keeps
+	// Documents before the data window.
+	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: docsTitle(b), Children: []ui.ViewNode{list}}
 }
 
 // docNodes nests rows (whole subtrees, in pre-order) into tree nodes.
