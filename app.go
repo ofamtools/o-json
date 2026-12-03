@@ -48,6 +48,7 @@ type window struct {
 	edAt, edLen          int // byte range of the edited subtree in the buffer text
 	rawFolds             map[int]bool
 	readerIdx, readerOff int
+	md                   *mdState // view 6's reader (markdown_view.go)
 }
 
 func newWindow(buf, view int) *window {
@@ -116,6 +117,7 @@ type App struct {
 	scopes     map[string]string // pane node ID -> its binding scope, from the last layout (relayout)
 	layoutOnly bool              // the view is built for its pane nodes only (relayout): windows skip their content
 	docs       *docsState        // the Documents pane (documents_view.go)
+	nestedUI   nestedUI          // nested.badges, nested.inline (markdown_view.go)
 	prompt     *prompt
 	jq         struct {
 		val                any
@@ -481,6 +483,8 @@ var defaultSettings = map[string]any{
 	"nested.markdown":     "heuristic",                   // detect Markdown in strings: heuristic, off
 	"nested.depth":        3,                             // levels of nested documents
 	"nested.maxBytes":     1048576,                       // longest string checked
+	"nested.badges":       true,                          // badges on strings holding JSON or Markdown in Structure and Nested
+	"nested.inline":       true,                          // a JSON string's parsed children under it in the Nested view
 }
 
 // loadConfig reads bindings.json, themes.json and settings.json (JSONC) from
@@ -591,6 +595,7 @@ func newApp(cfg Config, b *Buffer) *App {
 	}
 	a.inner = set.Bool("innerJoin", false)
 	a.docs = newDocsState(set)
+	a.nestedUI = readNestedUI(set)
 	a.notes = append(a.notes, a.docs.notes...)
 	a.specs = commandSpecs()
 	for _, d := range config.CheckBindings(modes, cfg.Bindings, a.specs...) {
@@ -644,6 +649,16 @@ var cmdTable = [...][6]string{
 	{"view.pretty", "3", "alt+3", "Pretty JSON at the focused path (again: key: value lines)", "", "count == null"},
 	{"view.raw", "4", "alt+4", "Raw text in a vim editor (again: the focused subtree only)", "", "count == null"},
 	{"view.reader", "5", "alt+5", "Declarative reader / timeline view (switch back to raw JSON with 1-4)", "", "count == null"},
+	{"view.markdown", "6", "alt+6", "Markdown view of the focused string (g O outline, ] ] next heading)", "", "count == null"},
+	{"markdown.toc.toggle", "g O", "", "Markdown view: show or hide the outline (table of contents)", scopeMarkdown},
+	{"markdown.toc.next", "", "", "Markdown view: select the next heading in the outline", scopeMarkdown},
+	{"markdown.toc.prev", "", "", "Markdown view: select the previous heading in the outline", scopeMarkdown},
+	{"markdown.heading.jump", "", "", "Markdown view: scroll to the selected heading", scopeMarkdown},
+	{"markdown.link.next", "] l", "", "Markdown view: next link", scopeMarkdown},
+	{"markdown.link.prev", "[ l", "", "Markdown view: previous link", scopeMarkdown},
+	{"markdown.link.open", "g x", "", "Markdown view: open the active link (a URL with the system opener, a file as a buffer)", scopeMarkdown},
+	{"markdown.code.yank", "y c", "", "Markdown view: copy the code block at the top of the view", scopeMarkdown},
+	{"value.expand", "e", "", "Expand the string holding JSON under the cursor into its value (a cast step: u undoes)", "", `facts.embedded == "json"`},
 	{"reader.select", "g r", "", "Select a declarative reader (e.g. ai-session) or turn off"},
 	{"reader.toggle.thinking", "T", "", "Reader: toggle thinking blocks"},
 	{"reader.toggle.tools", "O", "", "Reader: toggle tool call/result blocks"},
@@ -716,12 +731,15 @@ var cmdTable = [...][6]string{
 // cmdParams are the arguments a user command takes from a binding row, the
 // palette or the CLI.
 var cmdParams = map[string][]core.ParamSpec{
-	"pane.toggle":          {{Name: "delta", Type: core.ParamInt, Default: 1, Description: "panes to move: 1 next, -1 previous"}},
-	"pane.focus":           {{Name: "pane", Type: core.ParamString, Required: true, Description: "pane name: documents, structure, data"}},
-	"document.show":        {{Name: "index", Type: core.ParamInt, Required: true, Description: "the document's index in the Documents list"}},
-	"document.open":        {docParam},
-	"buffer.open-document": {docParam},
-	"document.yank-source": {docParam},
+	"pane.toggle":           {{Name: "delta", Type: core.ParamInt, Default: 1, Description: "panes to move: 1 next, -1 previous"}},
+	"pane.focus":            {{Name: "pane", Type: core.ParamString, Required: true, Description: "pane name: documents, structure, data"}},
+	"document.show":         {{Name: "index", Type: core.ParamInt, Required: true, Description: "the document's index in the Documents list"}},
+	"document.open":         {docParam},
+	"buffer.open-document":  {docParam},
+	"document.yank-source":  {docParam},
+	"value.expand":          {{Name: "path", Type: core.ParamString, Description: "the string to expand (default: the focused value)"}},
+	"markdown.heading.jump": {{Name: "index", Type: core.ParamInt, Description: "heading index (default: the selected one)"}},
+	"markdown.code.yank":    {{Name: "index", Type: core.ParamInt, Description: "code block index (default: the one at the top of the view)"}},
 }
 
 var docParam = core.ParamSpec{Name: "document", Type: core.ParamInt, Description: "the document's index (default: the selected one)"}
@@ -794,6 +812,9 @@ func defaultBindings() []core.Binding {
 		prevPane("normal", ""), focusDocs,
 		keyBind("vim", "tab", "pane.toggle", vimNormal, nil), keyBind("vim", "esc", "pane.toggle", vimNormal, nil),
 		prevPane("vim", vimNormal),
+	)
+	out = append(out, markdownBindings()...)
+	out = append(out,
 		classBind("vim", core.ClassAny, "editor.key"),
 
 		keyBind("prompt", "enter", "prompt.accept", "", nil), keyBind("prompt", "esc", "prompt.cancel", "", nil), keyBind("prompt", "ctrl+c", "prompt.cancel", "", nil),
@@ -898,12 +919,15 @@ func (a *App) engine() *core.Engine {
 		h(id, a.focusBuiltin)
 	}
 	for _, id := range motionIDs {
-		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, scopeDocs: a.docsMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
+		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, scopeMarkdown: a.markdownMotion, scopeDocs: a.docsMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
 			e.HandleScope(scope, id, a.wrap(f))
 		}
 	}
-	for i, id := range []string{"view.table", "view.nested", "view.pretty", "view.raw", "view.reader"} {
+	for i, id := range []string{"view.table", "view.nested", "view.pretty", "view.raw", "view.reader", "view.markdown"} {
 		h(id, a.setView(i+1))
+	}
+	for _, id := range []string{"motion.block.next", "motion.block.prev"} {
+		e.HandleScope(scopeMarkdown, id, a.wrap(a.markdownMotion))
 	}
 	for id, f := range map[string]hfn{
 		"reader.select": a.readerSelect, "reader.toggle.thinking": a.readerToggleBool("thinking"),
@@ -934,6 +958,9 @@ func (a *App) engine() *core.Engine {
 		},
 		"document.next": a.documentStep, "document.prev": a.documentStep, "document.show": a.documentShow,
 		"document.open": a.documentOpen, "buffer.open-document": a.documentOpen, "document.yank-source": a.documentYankSource,
+		"markdown.toc.toggle": a.markdownCmd, "markdown.toc.next": a.markdownCmd, "markdown.toc.prev": a.markdownCmd,
+		"markdown.heading.jump": a.markdownCmd, "markdown.link.next": a.markdownCmd, "markdown.link.prev": a.markdownCmd,
+		"markdown.link.open": a.markdownCmd, "markdown.code.yank": a.markdownCmd, "value.expand": a.valueExpand,
 		"documents.toggle": a.documentsToggle, "buffer.paste": a.bufferPaste, "viewer.paste": a.bufferPaste,
 		"editor.key": a.editorKey, "prompt.key": a.promptKey, "prompt.accept": a.promptAccept, "prompt.cancel": a.promptCancel,
 	} {
@@ -1070,7 +1097,7 @@ func (a *App) nestedMotion(s core.State, c core.Command) (core.State, []core.Eff
 		}
 	case "motion.start", "motion.end":
 	default:
-		i = moveIdx(i, len(rows), a.geometry().rows(), c)
+		i = skipAttached(rows, i, moveIdx(i, len(rows), a.geometry().rows(), c))
 	}
 	rows, _ = a.nestedRows(w, v)
 	u.focus = rows[min(i, len(rows)-1)]
@@ -2294,14 +2321,20 @@ func (a *App) yank(s core.State, c core.Command) (core.State, []core.Effect) {
 		}
 		text, what = strings.TrimRight(string(out), "\n"), "value at "+u.focus.String()
 	}
+	return s, a.copyText(text, what)
+}
+
+// copyText puts text in the register and, with a clipboard tool, on the
+// system clipboard; what names it in the status.
+func (a *App) copyText(text, what string) []core.Effect {
 	a.register = text
 	if a.copy == nil {
 		a.info("yanked the " + what + " to the register (no clipboard tool): " + clipText(singleLine(text), 60))
-		return s, nil
+		return nil
 	}
 	a.info("yanked the " + what + ": " + clipText(singleLine(text), 60))
 	cp := a.copy
-	return s, []core.Effect{core.AsyncEffect{Slot: "clipboard", Command: "clipboard.done", Run: func(context.Context) (any, error) { return nil, cp(text) }}}
+	return []core.Effect{core.AsyncEffect{Slot: "clipboard", Command: "clipboard.done", Run: func(context.Context) (any, error) { return nil, cp(text) }}}
 }
 
 func (a *App) clipDone(s core.State, c core.Command) (core.State, []core.Effect) {

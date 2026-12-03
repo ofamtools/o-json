@@ -29,17 +29,19 @@ const (
 	treeRatio  = 0.3
 )
 
-// The five data views (1-4 raw JSON views + 5 declarative Reader/Timeline view).
+// The six data views (1-4 raw JSON views, 5 the declarative Reader/Timeline
+// view, 6 Markdown).
 const (
-	viewTable  = 1
-	viewNested = 2
-	viewPretty = 3
-	viewRaw    = 4
-	viewReader = 5
+	viewTable    = 1
+	viewNested   = 2
+	viewPretty   = 3
+	viewRaw      = 4
+	viewReader   = 5
+	viewMarkdown = 6
 )
 
-var viewNames = [...]string{"", "Table", "Nested", "Pretty", "Raw", "Timeline"}
-var viewScopes = [...]string{"", "table", "nested", "pretty", "raw", "reader"}
+var viewNames = [...]string{"", "Table", "Nested", "Pretty", "Raw", "Timeline", "Markdown"}
+var viewScopes = [...]string{"", "table", "nested", "pretty", "raw", "reader", scopeMarkdown}
 
 func winNode(i int) string { return "win" + strconv.Itoa(i) }
 
@@ -658,7 +660,7 @@ func (a *App) treePanel(g geom) ui.ViewNode {
 	if len(u.sel) > 0 {
 		title += fmt.Sprintf(" · %d selected", len(u.sel))
 	}
-	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: scopeTree, Facts: paneFacts(nil, "structure", true),
+	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: scopeTree, Facts: paneFacts(a.valueFacts(b, nil), "structure", true),
 		Props: map[string]any{"nodes": nodes, "selected": min(u.cursor, max(len(rows)-1, 0))}}
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{tree}}
 }
@@ -677,6 +679,7 @@ func (a *App) schemaNode(s *Schema, d int, u *bufUI, sel map[string]bool) map[st
 	} else if s.Type == "array" {
 		n["badge"] = fmt.Sprintf("×%d", s.Count)
 	}
+	a.decorateSchema(n, s)
 	if sel[s.Path.String()] {
 		n["label"], n["tone"] = "● "+label, "match"
 	}
@@ -772,7 +775,10 @@ func (a *App) windowNode(i int, g geom) ui.ViewNode {
 		body.ID, body.Box = id, fillBox()
 	case viewReader:
 		body, title = a.readerNode(w, b, id, inner, g.rows(), a.focusID == id)
+	case viewMarkdown:
+		body, title = a.markdownNode(w, b, id, g.rows())
 	}
+	body.Facts = a.valueFacts(b, body.Facts)
 	body.Focusable, body.Scope, body.Facts = true, viewScopes[w.view], paneFacts(body.Facts, "data", i == a.win)
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{body}}
 }
@@ -819,6 +825,9 @@ func (a *App) nestedRowsLabeled(w *window, v any, rootLabel string) ([]Path, []a
 	walk = func(v any, p Path, name string, d int) map[string]any {
 		rows = append(rows, p)
 		n := map[string]any{"label": name + nodeSummary(v), "tone": valueTone(v)}
+		for range a.decorateNested(n, v) { // inline preview rows belong to this row
+			rows = append(rows, p)
+		}
 		if childCount(v) > 0 {
 			openKey := p.String()
 			if rootLabel != "$" {
