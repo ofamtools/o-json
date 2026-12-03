@@ -1217,11 +1217,7 @@ func (a *App) modalView(s core.State, f core.Frame) ui.ViewNode {
 			Props:    map[string]any{"widthPct": 90, "heightPct": 80},
 			Children: []ui.ViewNode{m.View(modalFiles), textLine("enter opens · ctrl+s uses this folder · ← parent · ctrl+t dotfiles · esc closes", "muted")}}
 	case *helpModal:
-		n := a.help.HelpView(modalHelp, m.q)
-		n.Props["selected"], n.Scope = m.off, "help"
-		return ui.ViewNode{ID: "help.overlay", Kind: ui.KindOverlay, Scope: "help", Title: "Help · keys active where you were",
-			Props:    map[string]any{"widthPct": 85, "heightPct": 85},
-			Children: []ui.ViewNode{n, textLine("j/k scroll · esc closes · config: bindings.json, themes.json, settings.json", "muted")}}
+		return a.helpView(f, m)
 	}
 	return ui.ViewNode{ID: f.ID + ".overlay", Kind: ui.KindOverlay, Children: []ui.ViewNode{textLine(f.ID, "muted")}}
 }

@@ -311,10 +311,9 @@ a text.
 - Go 1.26.
 - `jq` on `PATH` for the jq bar and `query` (Homebrew: `brew install jq`).
   Everything else works without it.
-- Imports are the standard library, `charm.land/bubbletea/v2` and
-  `ofam.dev/ochazuke/...` (v2). `go.mod` replaces `ofam.dev/ochazuke` with
-  the local `../ochazuke-next` checkout until Ochazuke v2 is tagged. v1's
-  `oden`, gojq and Ochazuke v1 packages are gone.
+- Imports are the standard library, `charm.land/bubbletea/v2`,
+  `ofam.dev/ochazuke/...` (v1.31.0) and `ofam.dev/oden` (v1.1.0), all tagged
+  modules with no local `replace`.
 
 ## Configuration
 
@@ -327,10 +326,15 @@ never writes them, and a broken file shows as a note in the status line.
   above): `theme` (a preset name such as `dark` or `light`),
   `density` (`compact`, `balanced`, `spacious`), `borders` (`rounded`,
   `sharp`, `minimal`, `none`), `matchMode` (`substring`, `fuzzy`, `regex`),
-  `clipboard` (`false` keeps yanks in the register) and `innerJoin`.
+  `clipboard` (`false` keeps yanks in the register), `innerJoin` and
+  `help.hints` (`false` drops the key footer of the `?` window).
 - `bindings.json`: Ochazuke bindings merged over the defaults, for example
   `[{"mode": "normal", "keys": ["ctrl+g"], "command": "shape.group"}]`.
-  The command names are the ones `?` and `:` list.
+  The command names are the ones `?` and `:` list. The `?` window moves with
+  the library's motions (`j`/`k`, `g g`/`G`, `ctrl+d`/`ctrl+u`, `ctrl+f`/
+  `ctrl+b`) and its filter trait rows (`/` filters, `enter` keeps the filter,
+  `esc` clears it, `ctrl+x` clears a kept one); rebind them in modes `help`
+  and `help-filter`.
 - `themes.json`: an Ochazuke theme laid over the chosen preset.
 
 ## Known limitations

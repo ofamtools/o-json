@@ -101,11 +101,6 @@ type pickModal struct {
 	fields []string
 }
 
-type helpModal struct {
-	q   core.KeyQuery
-	off int
-}
-
 // App is the whole session. Handlers run one at a time on the engine loop
 // and change it in place; the view reads it.
 type App struct {
@@ -142,6 +137,7 @@ type App struct {
 	specs       []core.CommandSpec
 	theme       ui.Theme
 	help        *bindings.Model
+	helpHints   bool // help.hints: the help window's footer lists its keys
 	copy        func(string) error
 	fs          pathpicker.FS
 	cwd         string
@@ -485,6 +481,7 @@ var defaultSettings = map[string]any{
 	"nested.maxBytes":     1048576,                       // longest string checked
 	"nested.badges":       true,                          // badges on strings holding JSON or Markdown in Structure and Nested
 	"nested.inline":       true,                          // a JSON string's parsed children under it in the Nested view
+	"help.hints":          true,                          // the help window's footer lists the keys that work in it
 }
 
 // loadConfig reads bindings.json, themes.json and settings.json (JSONC) from
@@ -574,7 +571,7 @@ func newShellWithReader(b *Buffer, configPath, readerName string) *otea.Shell {
 	return newApp(cfg, b).shell()
 }
 
-var modes = []core.Mode{{Name: "normal"}, {Name: "vim"}, {Name: "prompt"}, {Name: "pick"}, {Name: "files"}, {Name: "help"}}
+var modes = []core.Mode{{Name: "normal"}, {Name: "vim"}, {Name: "prompt"}, {Name: "pick"}, {Name: "files"}, {Name: modeHelp}, {Name: modeHelpFilter}}
 
 func newApp(cfg Config, b *Buffer) *App {
 	a := &App{ring: &BufferRing{}, uis: map[int]*bufUI{}, copy: cfg.Copy, fs: cfg.FS, cwd: cfg.Cwd, cfgDir: cfg.ConfigDir, notes: cfg.Notes, theme: ui.DefaultDarkTheme(), focusID: nodeTree}
@@ -594,6 +591,7 @@ func newApp(cfg Config, b *Buffer) *App {
 		a.notes = append(a.notes, "settings: matchMode must be substring, fuzzy or regex")
 	}
 	a.inner = set.Bool("innerJoin", false)
+	a.helpHints = set.Bool("help.hints", true)
 	a.docs = newDocsState(set)
 	a.nestedUI = readNestedUI(set)
 	a.notes = append(a.notes, a.docs.notes...)
@@ -607,6 +605,9 @@ func newApp(cfg Config, b *Buffer) *App {
 	km, err := core.NewKeymap(modes, a.bindings, a.specs...)
 	if err != nil {
 		a.notes = append(a.notes, "bindings: "+strings.ReplaceAll(err.Error(), "\n", "; "))
+	}
+	if km != nil {
+		km.Settings = set.Merged
 	}
 	a.km, a.help = km, bindings.New(modes, a.bindings, a.specs...)
 	a.adoptDocs(b)
@@ -747,7 +748,8 @@ var docParam = core.ParamSpec{Name: "document", Type: core.ParamInt, Description
 var internalCmds = []string{"editor.key", "prompt.key", "prompt.accept", "prompt.cancel", "jq.chip", "jq.builder", "jq.result", "clipboard.done",
 	"pick.insert", "pick.backspace", "pick.close", picker.CmdConfirm, picker.CmdModeCycle,
 	"files.insert", "files.backspace", "files.close", pathpicker.CmdOpen, pathpicker.CmdParent, pathpicker.CmdHiddenToggle,
-	pathpicker.CmdSelectCurrent, pathpicker.CmdModeCycle, "help.close", "file.write", "file.load", "buffer.switch", "app.quit", "recipe.load", "reader.set"}
+	pathpicker.CmdSelectCurrent, pathpicker.CmdModeCycle, "help.close", "filter.start", "filter.clear",
+	"help.filter.insert", "help.filter.backspace", "help.filter.accept", "help.filter.cancel", "file.write", "file.load", "buffer.switch", "app.quit", "recipe.load", "reader.set"}
 
 func commandSpecs() []core.CommandSpec {
 	var out []core.CommandSpec
@@ -766,7 +768,7 @@ func keyBind(mode, keys, cmd, when string, args map[string]any) core.Binding {
 }
 
 func classBind(mode, cls, cmd string) core.Binding {
-	return core.Binding{Mode: mode, Class: cls, Command: cmd, Args: map[string]any{"key": "$key", "text": "$text"}, Hidden: true}
+	return core.Binding{Mode: mode, Class: cls, Command: cmd, Args: map[string]any{"key": "$key", "text": "$text"}}
 }
 
 // defaultBindings is the built-in keymap; help is generated from whatever of
@@ -801,8 +803,9 @@ func defaultBindings() []core.Binding {
 			}
 		}
 	}
+	// The views answer none of these motions (ctrl+e stays edit.toggle).
 	for _, sb := range core.StandardBindings("normal") {
-		if !slices.Contains([]string{"motion.word.next", "motion.word.prev", "motion.word.end", "motion.group.next", "motion.group.prev", "motion.block.next", "motion.block.prev"}, sb.Command) {
+		if !slices.Contains([]string{"motion.word.next", "motion.word.prev", "motion.word.end", "motion.group.next", "motion.group.prev", "motion.block.next", "motion.block.prev", "motion.scroll.down", "motion.scroll.up"}, sb.Command) {
 			out = append(out, sb)
 		}
 	}
@@ -833,8 +836,7 @@ func defaultBindings() []core.Binding {
 	out = append(out, keyBind("pick", "enter", picker.CmdConfirm, "", nil), keyBind("pick", "tab", picker.CmdModeCycle, "", nil),
 		keyBind("files", "enter", pathpicker.CmdOpen, "", nil), keyBind("files", "right", pathpicker.CmdOpen, "", nil),
 		keyBind("files", "left", pathpicker.CmdParent, "", nil), keyBind("files", "ctrl+s", pathpicker.CmdSelectCurrent, "", nil),
-		keyBind("files", "ctrl+t", pathpicker.CmdHiddenToggle, "", nil), keyBind("files", "tab", pathpicker.CmdModeCycle, "", nil),
-		keyBind("help", "esc", "help.close", "", nil), keyBind("help", "q", "help.close", "", nil), keyBind("help", "?", "help.close", "", nil))
+		keyBind("files", "ctrl+t", pathpicker.CmdHiddenToggle, "", nil), keyBind("files", "tab", pathpicker.CmdModeCycle, "", nil))
 	for _, m := range []string{"pick", "files"} {
 		taken := map[string]bool{}
 		for _, b := range out {
@@ -851,7 +853,7 @@ func defaultBindings() []core.Binding {
 			out = append(out, rb)
 		}
 	}
-	return append(out, core.StandardBindings("help")...)
+	return append(out, helpBindings()...)
 }
 
 // --- engine -------------------------------------------------------------------------------
@@ -919,7 +921,7 @@ func (a *App) engine() *core.Engine {
 		h(id, a.focusBuiltin)
 	}
 	for _, id := range motionIDs {
-		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, scopeMarkdown: a.markdownMotion, scopeDocs: a.docsMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
+		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, scopeMarkdown: a.markdownMotion, scopeDocs: a.docsMotion, "pick": a.pickCmd, "files": a.filesCmd} {
 			e.HandleScope(scope, id, a.wrap(f))
 		}
 	}
@@ -965,6 +967,9 @@ func (a *App) engine() *core.Engine {
 		"editor.key": a.editorKey, "prompt.key": a.promptKey, "prompt.accept": a.promptAccept, "prompt.cancel": a.promptCancel,
 	} {
 		h(id, f)
+	}
+	for _, id := range helpCmdIDs {
+		e.HandleScope(modeHelp, id, a.wrap(a.helpCmd))
 	}
 	for _, id := range append([]string{"pick.insert", "pick.backspace", "pick.close", picker.CmdConfirm, picker.CmdModeCycle}, input.ReadlineCommandIDs()...) {
 		e.HandleScope("pick", id, a.wrap(a.pickCmd))
@@ -2906,26 +2911,6 @@ func (a *App) pickCmd(s core.State, c core.Command) (core.State, []core.Effect) 
 			}
 		}
 	}
-	return s, nil
-}
-
-func (a *App) helpOpen(s core.State, c core.Command) (core.State, []core.Effect) {
-	f := s.ActiveFrame()
-	mode := f.Mode
-	if mode == "" {
-		mode = "normal"
-	}
-	q := core.KeyQuery{Chain: ui.ContextChain(a.view(s), f.FocusID, nil), Mode: mode}
-	return openModal(s, modalHelp, "help", &helpModal{q: q}), nil
-}
-
-func (a *App) helpScroll(s core.State, c core.Command) (core.State, []core.Effect) {
-	m, _ := modalData(s, modalHelp).(*helpModal)
-	if m == nil {
-		return s, nil
-	}
-	rows, _ := a.help.HelpView(modalHelp, m.q).Props["rows"].([]any)
-	m.off = moveIdx(m.off, len(rows), max(a.h*85/100-4, 1), c)
 	return s, nil
 }
 
