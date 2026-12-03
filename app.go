@@ -108,13 +108,16 @@ type helpModal struct {
 // App is the whole session. Handlers run one at a time on the engine loop
 // and change it in place; the view reads it.
 type App struct {
-	ring    *BufferRing
-	uis     map[int]*bufUI
-	wins    []*window
-	win     int    // active data window
-	focusID string // focused pane node (nodeTree, winNode(i), ...): the page frame's FocusID outside the prompt
-	prompt  *prompt
-	jq      struct {
+	ring       *BufferRing
+	uis        map[int]*bufUI
+	wins       []*window
+	win        int               // active data window
+	focusID    string            // focused pane node (nodeTree, winNode(i), ...): the page frame's FocusID outside the prompt
+	scopes     map[string]string // pane node ID -> its binding scope, from the last layout (relayout)
+	layoutOnly bool              // the view is built for its pane nodes only (relayout): windows skip their content
+	docs       *docsState        // the Documents pane (documents_view.go)
+	prompt     *prompt
+	jq         struct {
 		val                any
 		err, expr          string
 		ok, ready, running bool // ok: val is a result; ready: it is the current query's
@@ -281,6 +284,7 @@ func (a *App) sync(s core.State) core.State {
 	if _, ok := AtPath(v, u.focus); !ok {
 		u.focus = resolvePath(v, u.focus)
 	}
+	a.relayout()
 	follow := a.focusScope() != scopeTree || a.follow
 	a.follow = false
 	if root := a.schema(b); follow && root != nil {
@@ -459,6 +463,24 @@ var defaultSettings = map[string]any{
 	"matchMode": "substring", // filter mode: substring, fuzzy or regex
 	"clipboard": true,        // copy yanks to the system clipboard
 	"innerJoin": false,       // flatten drops parents whose arrays are empty
+
+	// Documents found in the input (documents_view.go).
+	"input.extract":       ExtractAuto, // find documents in text that is not JSON/JSONL: auto, always, off
+	"documents.pane":      "auto",      // show the Documents pane: auto (text or more than one document), text, always, off
+	"documents.focus":     true,        // focus the pane on open when it is shown
+	"documents.height":    "auto",      // pane rows, or auto
+	"documents.tree":      true,        // nested documents as children
+	"documents.scope":     "all",       // selecting a document: all (focus its path) or buffer (open it as a buffer)
+	"documents.skipEmpty": true,        // skip {} and [] found in text
+	"documents.label":     []any{"title", "name", "id", "kind", "type"},
+	"documents.icons":     map[string]any{"object": "{}", "array": "[]", "markdown": "¶", "json": "⧉"},
+	"documents.tones":     map[string]any{"object": "accent", "array": "info", "markdown": "success", "json": "warning"},
+	"documents.views":     map[string]any{"markdown": 6}, // the view a selected document opens in, by kind
+	"documents.save":      "new",                         // saving found documents to their text file: new (asks a path) or splice
+	"nested.json":         "on",                          // detect JSON in strings: on, off
+	"nested.markdown":     "heuristic",                   // detect Markdown in strings: heuristic, off
+	"nested.depth":        3,                             // levels of nested documents
+	"nested.maxBytes":     1048576,                       // longest string checked
 }
 
 // loadConfig reads bindings.json, themes.json and settings.json (JSONC) from
@@ -568,6 +590,8 @@ func newApp(cfg Config, b *Buffer) *App {
 		a.notes = append(a.notes, "settings: matchMode must be substring, fuzzy or regex")
 	}
 	a.inner = set.Bool("innerJoin", false)
+	a.docs = newDocsState(set)
+	a.notes = append(a.notes, a.docs.notes...)
 	a.specs = commandSpecs()
 	for _, d := range config.CheckBindings(modes, cfg.Bindings, a.specs...) {
 		if d.Severity == config.SevError {
@@ -580,11 +604,13 @@ func newApp(cfg Config, b *Buffer) *App {
 		a.notes = append(a.notes, "bindings: "+strings.ReplaceAll(err.Error(), "\n", "; "))
 	}
 	a.km, a.help = km, bindings.New(modes, a.bindings, a.specs...)
+	a.adoptDocs(b)
 	a.ring.Add(b)
 	a.wins = []*window{newWindow(b.ID, viewNested)}
 	if _, arr := b.Value.([]any); arr {
 		a.active().view = viewTable
 	}
+	a.openFocus()
 	if cfg.Reader != "" {
 		a.activateReader(cfg.Reader)
 	}
@@ -624,7 +650,7 @@ var cmdTable = [...][6]string{
 	{"reader.filter.tools", "P", "", "Reader: filter tool calls by regex/substring pattern"},
 	{"recipe.save", "", "", "Save the current pipeline as a reusable JSON recipe file"},
 	{"pane.toggle", "tab", "", "Next pane, in the order the panes are drawn"},
-	{"pane.focus", "", "", "Focus a pane by name: structure, data"},
+	{"pane.focus", "", "", "Focus a pane by name: documents, structure, data"},
 	{"pane.enter", "enter", "", "Open the data window from the tree, or fold the nested row"},
 	{"select.toggle", "space", "", "Select or unselect the field under the tree cursor (any depth)", scopeTree},
 	{"select.clear", "esc", "", "Clear the visual rows, then the field selection"},
@@ -659,6 +685,15 @@ var cmdTable = [...][6]string{
 	{"buffer.prev", "[ b", "", "Previous buffer"},
 	{"buffer.alt", "ctrl+6|ctrl+^", "ctrl+6|ctrl+^", "Alternate buffer"},
 	{"buffer.pick", "g B", "", "Pick a buffer"},
+	{"buffer.paste", "g p", "", "Open the clipboard text as a new buffer (documents in it are listed)"},
+	{"viewer.paste", "", "", "Alias of buffer.paste (the v1 name, kept for one release)"},
+	{"document.next", "] d", "", "Next document in the Documents list (moves Structure and the data view)"},
+	{"document.prev", "[ d", "", "Previous document in the Documents list"},
+	{"document.show", "", "", "Select a document by its index"},
+	{"document.open", "g f", "", "Open the selected document, or the JSON/Markdown string under the cursor, as a new buffer"},
+	{"buffer.open-document", "", "", "Open a document as a new buffer (same as document.open)"},
+	{"document.yank-source", "", "", "Copy the selected document's original text"},
+	{"documents.toggle", "", "", "Show or hide the Documents pane (documents.pane stays the default)"},
 	{"window.split", "ctrl+w v", "ctrl+w v", "Split: a second window side by side"},
 	{"window.next", "ctrl+w w|ctrl+w l|ctrl+w h", "ctrl+w w|ctrl+w l|ctrl+w h", "Next window"},
 	{"window.close", "ctrl+w q|ctrl+w c", "ctrl+w q|ctrl+w c", "Close the window"},
@@ -681,9 +716,15 @@ var cmdTable = [...][6]string{
 // cmdParams are the arguments a user command takes from a binding row, the
 // palette or the CLI.
 var cmdParams = map[string][]core.ParamSpec{
-	"pane.toggle": {{Name: "delta", Type: core.ParamInt, Default: 1, Description: "panes to move: 1 next, -1 previous"}},
-	"pane.focus":  {{Name: "pane", Type: core.ParamString, Required: true, Description: "pane name: structure, data"}},
+	"pane.toggle":          {{Name: "delta", Type: core.ParamInt, Default: 1, Description: "panes to move: 1 next, -1 previous"}},
+	"pane.focus":           {{Name: "pane", Type: core.ParamString, Required: true, Description: "pane name: documents, structure, data"}},
+	"document.show":        {{Name: "index", Type: core.ParamInt, Required: true, Description: "the document's index in the Documents list"}},
+	"document.open":        {docParam},
+	"buffer.open-document": {docParam},
+	"document.yank-source": {docParam},
 }
+
+var docParam = core.ParamSpec{Name: "document", Type: core.ParamInt, Description: "the document's index (default: the selected one)"}
 
 var internalCmds = []string{"editor.key", "prompt.key", "prompt.accept", "prompt.cancel", "jq.chip", "jq.builder", "jq.result", "clipboard.done",
 	"pick.insert", "pick.backspace", "pick.close", picker.CmdConfirm, picker.CmdModeCycle,
@@ -715,6 +756,8 @@ func classBind(mode, cls, cmd string) core.Binding {
 func defaultBindings() []core.Binding {
 	var out []core.Binding
 	vimNormal := `facts.mode == "normal"`
+	focusDocs := keyBind("normal", "g D", "pane.focus", "", map[string]any{"pane": "documents"})
+	focusDocs.Hint = "Focus the Documents pane"
 	prevPane := func(mode, when string) core.Binding {
 		bd := keyBind(mode, "shift+tab", "pane.toggle", when, map[string]any{"delta": -1})
 		bd.Hint = "Previous pane, in the order the panes are drawn"
@@ -748,7 +791,7 @@ func defaultBindings() []core.Binding {
 	out = append(out, keyBind("normal", "end", "motion.bottom", "", nil), keyBind("normal", "home", "motion.top", "", nil),
 		keyBind("normal", "down", "motion.down", "", nil), keyBind("normal", "up", "motion.up", "", nil),
 		keyBind("normal", "left", "motion.left", "", nil), keyBind("normal", "right", "motion.right", "", nil),
-		prevPane("normal", ""),
+		prevPane("normal", ""), focusDocs,
 		keyBind("vim", "tab", "pane.toggle", vimNormal, nil), keyBind("vim", "esc", "pane.toggle", vimNormal, nil),
 		prevPane("vim", vimNormal),
 		classBind("vim", core.ClassAny, "editor.key"),
@@ -855,7 +898,7 @@ func (a *App) engine() *core.Engine {
 		h(id, a.focusBuiltin)
 	}
 	for _, id := range motionIDs {
-		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
+		for scope, f := range map[string]hfn{"tree": a.treeMotion, "table": a.tableMotion, "nested": a.nestedMotion, "pretty": a.prettyMotion, "reader": a.readerMotion, scopeDocs: a.docsMotion, "pick": a.pickCmd, "files": a.filesCmd, "help": a.helpScroll} {
 			e.HandleScope(scope, id, a.wrap(f))
 		}
 	}
@@ -889,6 +932,9 @@ func (a *App) engine() *core.Engine {
 		"app.quit": func(s core.State, c core.Command) (core.State, []core.Effect) {
 			return s, []core.Effect{core.QuitEffect{}}
 		},
+		"document.next": a.documentStep, "document.prev": a.documentStep, "document.show": a.documentShow,
+		"document.open": a.documentOpen, "buffer.open-document": a.documentOpen, "document.yank-source": a.documentYankSource,
+		"documents.toggle": a.documentsToggle, "buffer.paste": a.bufferPaste, "viewer.paste": a.bufferPaste,
 		"editor.key": a.editorKey, "prompt.key": a.promptKey, "prompt.accept": a.promptAccept, "prompt.cancel": a.promptCancel,
 	} {
 		h(id, f)
@@ -2104,7 +2150,7 @@ func (a *App) jqOpen(s core.State, c core.Command) (core.State, []core.Effect) {
 // when the text is JSONL or does not parse (the same input the pipeline
 // and its synthesized jq see).
 func jqInput(b *Buffer) string {
-	if b.ParseErr == nil && !b.JSONL {
+	if b.ParseErr == nil && !b.JSONL && !b.Extracted {
 		return b.RawText
 	}
 	out, err := FormatJSON(b.Value, false)
@@ -2227,11 +2273,14 @@ func (a *App) yank(s core.State, c core.Command) (core.State, []core.Effect) {
 			expr = "."
 		}
 		cmd := "jq "
-		if b.JSONL {
-			cmd = "jq -s " // the pipeline sees JSONL as one array
+		if b.JSONL || b.Extracted && topDocs(b.Docs) > 1 {
+			cmd = "jq -s " // the pipeline sees JSONL (and several documents) as one array
 		}
 		text, what = cmd+shQuote(expr), "jq command"
-		if b.Path != "" {
+		if b.Extracted && b.Path != "" {
+			// jq cannot read the text around the documents: list their values first
+			text = "o-json documents --nested=false --values " + shQuote(b.Path) + " | " + text
+		} else if b.Path != "" {
 			text += " " + shQuote(b.Path)
 		}
 	case "yank.path":
@@ -2387,6 +2436,10 @@ func (a *App) write(s core.State, c core.Command) (core.State, []core.Effect) {
 	} else {
 		err = b.Save(path, format)
 	}
+	if errors.Is(err, ErrNoPath) {
+		a.warn(err.Error())
+		return a.saveDir(s)
+	}
 	if err != nil {
 		a.fail("not saved: " + err.Error())
 		return s, nil
@@ -2483,12 +2536,14 @@ func (a *App) load(s core.State, c core.Command) (core.State, []core.Effect) {
 		a.fail(fmt.Sprintf("cannot open %s: %v", path, err))
 		return s, nil
 	}
+	a.adoptDocs(nb)
 	a.ring.Add(nb)
 	a.attach(nb)
 	if w := a.active(); w.view == viewRaw {
 		w.view = viewNested
 	}
 	a.focusID = nodeTree
+	a.openFocus()
 	a.note("opened " + nb.Name + " READ-ONLY · ctrl+e edits · ctrl+6 goes back")
 	return s, nil
 }

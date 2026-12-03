@@ -40,16 +40,32 @@ func winIndex(id string) int {
 	return i
 }
 
-// paneScope is the binding scope of a pane node: the tree's, or the view's
-// for a data window; "" when no such pane is shown.
-func (a *App) paneScope(id string) string {
-	if id == nodeTree {
-		return scopeTree
+// paneScope is the binding scope of a pane node, read from the node itself
+// (its Scope in the last laid-out view tree), "" when no such pane is shown.
+// Any Focusable node with a Scope and paneFacts is a pane (the prompt and
+// modals are not), so a new pane needs no line here.
+func (a *App) paneScope(id string) string { return a.scopes[id] }
+
+// relayout records the scope of every focusable node of the current view
+// tree. sync runs it after each handler, so focus checks see the panes the
+// next frame draws. While the tree is being built, paneScope answers from
+// the previous layout.
+func (a *App) relayout() {
+	scopes := map[string]string{}
+	var walk func(n *ui.ViewNode)
+	walk = func(n *ui.ViewNode) {
+		if _, pane := n.Facts["pane"]; pane && n.Focusable && n.ID != "" && n.Scope != "" {
+			scopes[n.ID] = n.Scope
+		}
+		for i := range n.Children {
+			walk(&n.Children[i])
+		}
 	}
-	if i := winIndex(id); i >= 0 && i < len(a.wins) {
-		return viewScopes[a.wins[i].view]
-	}
-	return ""
+	a.layoutOnly = true
+	root := a.view(core.State{Width: a.w, Height: a.h})
+	a.layoutOnly = false
+	walk(&root)
+	a.scopes = scopes
 }
 
 // focusScope is the binding scope of the focused pane.

@@ -594,7 +594,7 @@ func (a *App) view(s core.State) ui.ViewNode {
 		right = ui.ViewNode{ID: "wins", Kind: ui.KindSplit, Ratio: 0.5, Props: map[string]any{"axis": "horizontal"}, Children: wins}
 	}
 	kids := []ui.ViewNode{a.titleLine(g), {ID: "body", Kind: ui.KindSplit, Ratio: treeRatio, Props: map[string]any{"axis": "horizontal"},
-		Children: []ui.ViewNode{a.treePanel(g), right}}}
+		Children: []ui.ViewNode{a.leftColumn(g), right}}}
 	if p := a.prompt; p != nil {
 		n := p.ed.View(nodePrompt)
 		n.Title, n.Scope = p.label, "prompt"
@@ -658,7 +658,7 @@ func (a *App) treePanel(g geom) ui.ViewNode {
 	if len(u.sel) > 0 {
 		title += fmt.Sprintf(" · %d selected", len(u.sel))
 	}
-	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: a.paneScope(nodeTree), Facts: paneFacts(nil, "structure", true),
+	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: scopeTree, Facts: paneFacts(nil, "structure", true),
 		Props: map[string]any{"nodes": nodes, "selected": min(u.cursor, max(len(rows)-1, 0))}}
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{tree}}
 }
@@ -703,7 +703,11 @@ func (a *App) windowNode(i int, g geom) ui.ViewNode {
 	inner := max(g.winW[min(i, 1)]-2, 1)
 	title := fmt.Sprintf("%d %s · %s", w.view, viewNames[w.view], bufName(b))
 	var body ui.ViewNode
-	switch w.view {
+	view := w.view
+	if a.layoutOnly { // relayout reads the pane nodes, not their content
+		view, body.ID = 0, id
+	}
+	switch view {
 	case viewTable:
 		var m table.Model
 		m, title = a.tableModel(w, b, inner, g.rows())
@@ -769,7 +773,7 @@ func (a *App) windowNode(i int, g geom) ui.ViewNode {
 	case viewReader:
 		body, title = a.readerNode(w, b, id, inner, g.rows(), a.focusID == id)
 	}
-	body.Focusable, body.Scope, body.Facts = true, a.paneScope(id), paneFacts(body.Facts, "data", i == a.win)
+	body.Focusable, body.Scope, body.Facts = true, viewScopes[w.view], paneFacts(body.Facts, "data", i == a.win)
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{body}}
 }
 

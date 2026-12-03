@@ -48,6 +48,7 @@ type Buffer struct {
 	Docs         []Document  // the documents found in RawText (last text that parsed)
 	Extracted    bool        // Docs were found inside text that is not JSON/JSONL
 	Scan         ScanOptions // how documents are found (input.extract, documents.* settings)
+	DocSave      string      // documents.save: what saving extracted text to its own file does ("new" or "splice")
 	Pipeline     []Operation
 	Undo         []Snapshot
 	Redo         []Snapshot
@@ -363,10 +364,14 @@ func (b *Buffer) Save(path, format string) error {
 	if !b.Editable && b.origin != "" && samePath(path, b.origin) {
 		return fmt.Errorf("%w: %s is the original file: press ctrl+e to edit, or save under another name", ErrReadOnly, b.origin)
 	}
+	if b.Extracted && b.origin != "" && samePath(path, b.origin) {
+		return b.saveExtracted(path) // never the JSON over the text it was found in
+	}
 	if format == "" {
 		format = FormatForPath(path)
 	}
-	verbatim := len(b.Pipeline) == 0 && (format == "" || format == "jsonl" && b.JSONL)
+	// Extracted documents are never saved as the text they were found in.
+	verbatim := len(b.Pipeline) == 0 && !b.Extracted && (format == "" || format == "jsonl" && b.JSONL)
 	var data []byte
 	if verbatim {
 		data = []byte(b.RawText)
