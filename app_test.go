@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
+	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/widgets/pathpicker"
 )
 
@@ -91,4 +94,62 @@ func TestParseStatus(t *testing.T) {
 			t.Errorf("parseStatus(%q) = %q, want %q", raw, got, want)
 		}
 	}
+}
+
+// TestPaneFocusCycle walks tab and shift+tab over the panes in the order
+// ochazuke draws them: two focusables (tree, one data window), then three
+// (a split adds a window, which joins the cycle with no code of its own).
+// pane.focus finds a pane by its facts, and a scoped row binds only there.
+func TestPaneFocusCycle(t *testing.T) {
+	b, err := NewBuffer("f.json", smokeDoc, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newApp(Config{FS: pathpicker.OSFS{}, Cwd: t.TempDir()}, b)
+	d := newDriver(a.shell(), 140, 36)
+	focus := func() string { return d.sh.State.Pages[pageID].FocusID }
+	backTab := tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+	walk := func(label string, want ...string) {
+		t.Helper()
+		var got []string
+		for _, w := range want {
+			if w == "<" {
+				d.send(backTab)
+				continue
+			}
+			if w == ">" {
+				d.keys("tab")
+				continue
+			}
+			got = append(got, focus())
+			if focus() != w {
+				t.Fatalf("%s: focus %v, want %v (order %v)", label, got, want, d.sh.State.Layout.FocusOrder)
+			}
+		}
+	}
+	walk("two panes", "tree", ">", "win0", ">", "tree", "<", "win0", "<", "tree")
+
+	d.keys("2", "tab", "v")
+	if a.active().anchor < 0 {
+		t.Fatal("v in the nested view did not start a visual selection")
+	}
+	d.keys("v", "space")
+	if len(a.curUI().sel) != 0 {
+		t.Fatal("space bound outside the tree scope")
+	}
+
+	d.keys("ctrl+w", "v")
+	walk("three panes", "win1", ">", "tree", ">", "win0", ">", "win1", "<", "win0", "<", "tree", "<", "win1")
+	d.keys("tab", "tab")
+	if focus() != "win0" || a.win != 0 {
+		t.Fatalf("a focused window is the active one: focus %s win %d", focus(), a.win)
+	}
+	for _, tc := range []struct{ pane, want string }{{"structure", "tree"}, {"data", "win0"}} {
+		d.send(core.CommandEvent{Command: core.Command{ID: "pane.focus", Args: map[string]any{"pane": tc.pane}}})
+		if focus() != tc.want {
+			t.Errorf("pane.focus %s: focus %s, want %s", tc.pane, focus(), tc.want)
+		}
+	}
+	d.keys("ctrl+w", "o")
+	walk("back to two", "win0", ">", "tree", ">", "win0")
 }

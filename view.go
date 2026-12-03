@@ -658,7 +658,7 @@ func (a *App) treePanel(g geom) ui.ViewNode {
 	if len(u.sel) > 0 {
 		title += fmt.Sprintf(" · %d selected", len(u.sel))
 	}
-	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: "tree",
+	tree := ui.ViewNode{ID: nodeTree, Kind: ui.KindTree, Focusable: true, Scope: a.paneScope(nodeTree), Facts: paneFacts(nil, "structure", true),
 		Props: map[string]any{"nodes": nodes, "selected": min(u.cursor, max(len(rows)-1, 0))}}
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{tree}}
 }
@@ -732,14 +732,14 @@ func (a *App) windowNode(i int, g geom) ui.ViewNode {
 			if w.kv {
 				doc = kvDoc(vals)
 			}
-			body = a.renderTextDoc(doc, w, id, inner, g.rows(), i == a.win && a.pane == 1, Path{})
+			body = a.renderTextDoc(doc, w, id, inner, g.rows(), a.focusID == id, Path{})
 			if w.kv {
 				title = fmt.Sprintf("3 KV · %s · %s · %d items", bufName(b), ep.String(), len(vals))
 			} else {
 				title = fmt.Sprintf("3 Pretty · %s · %s · %d items", bufName(b), ep.String(), len(vals))
 			}
 		} else {
-			body = a.prettyNode(w, b, id, inner, g.rows(), i == a.win && a.pane == 1)
+			body = a.prettyNode(w, b, id, inner, g.rows(), a.focusID == id)
 			if w.kv {
 				title = fmt.Sprintf("%d KV · %s", w.view, bufName(b))
 			}
@@ -767,9 +767,9 @@ func (a *App) windowNode(i int, g geom) ui.ViewNode {
 		}
 		body.ID, body.Box = id, fillBox()
 	case viewReader:
-		body, title = a.readerNode(w, b, id, inner, g.rows(), i == a.win && a.pane == 1)
+		body, title = a.readerNode(w, b, id, inner, g.rows(), a.focusID == id)
 	}
-	body.Focusable, body.Scope = true, viewScopes[w.view]
+	body.Focusable, body.Scope, body.Facts = true, a.paneScope(id), paneFacts(body.Facts, "data", i == a.win)
 	return ui.ViewNode{Kind: ui.KindPanel, Border: true, Title: title, Box: fillBox(), Children: []ui.ViewNode{body}}
 }
 
@@ -786,7 +786,7 @@ func absInt(n int) int { return max(n, -n) }
 // cursor focuses a nested array at depth 2+ (such as orders[].items[] or
 // orders[].items[].sku).
 func (a *App) deepTreePreview(b *Buffer) ([]any, Path, bool) {
-	if a.pane != 0 || b.ID != a.cur().ID {
+	if a.focusScope() != scopeTree || b.ID != a.cur().ID {
 		return nil, nil, false
 	}
 	tp, ok := a.treePath()
@@ -954,7 +954,7 @@ func (a *App) relation(w *window, b *Buffer) (Relation, Path) {
 	var root, elem Path
 	deep := false
 	tp := wildPath(u.focus)
-	if a.pane == 0 && b.ID == a.cur().ID {
+	if a.focusScope() == scopeTree && b.ID == a.cur().ID {
 		if p, ok := a.treePath(); ok {
 			tp = p
 		}
@@ -991,7 +991,7 @@ func (a *App) tablePosFor(w *window, b *Buffer, root Path, cols []string) (row, 
 		var rest Path
 		if bestLen >= 0 && len(focus) > bestLen {
 			rest = focus[bestLen:]
-		} else if a.pane == 0 && b.ID == a.cur().ID {
+		} else if a.focusScope() == scopeTree && b.ID == a.cur().ID {
 			if tp, ok := a.treePath(); ok && len(tp) > len(root)+1 && pathHasPrefix(tp, root) {
 				rest = tp[len(root)+1:]
 			}

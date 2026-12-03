@@ -156,7 +156,7 @@ func (k *smoke) pipeline() []string {
 // treeTo walks the structure tree with real keys (j and l) to the first
 // row named name.
 func (k *smoke) treeTo(name string) bool {
-	if k.a.pane != 0 {
+	if k.a.focusScope() != scopeTree {
 		k.d.keys("tab")
 	}
 	k.d.keys("g", "g")
@@ -253,7 +253,7 @@ func (k *smoke) givenFile(path, dir string) {
 		return
 	}
 	k.toTree()
-	if a.pane != 0 {
+	if a.focusScope() != scopeTree {
 		d.keys("tab")
 	}
 	d.keys("g", "g", "F")
