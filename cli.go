@@ -17,13 +17,14 @@ import (
 )
 
 var subUsage = map[string]string{
-	"structure": "o-json structure FILE|- [--from FMT] [--format text|json]",
-	"flatten":   "o-json flatten FILE|- [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]",
-	"query":     "o-json query FILE|- [--compact] [--] EXPR",
-	"convert":   "o-json convert FILE|- [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]",
-	"run":       "o-json run FILE|- --recipe PATH [--from FMT] [--to FMT] [--compact]",
+	"structure": "o-json structure FILE|-|--clipboard [--from FMT] [--format text|json]",
+	"flatten":   "o-json flatten FILE|-|--clipboard [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]",
+	"query":     "o-json query FILE|-|--clipboard [--from FMT] [--compact] [--] EXPR",
+	"convert":   "o-json convert FILE|-|--clipboard [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]",
+	"run":       "o-json run FILE|-|--clipboard --recipe PATH [--from FMT] [--to FMT] [--compact]",
 	"reader":    "o-json reader list [--format text|json] [--config DIR]",
-	"timeline":  "o-json timeline FILE|- [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json] [--config DIR]",
+	"documents": "o-json documents FILE|-|--clipboard [--from FMT] [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]",
+	"timeline":  "o-json timeline FILE|-|--clipboard [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json] [--config DIR]",
 }
 
 type multiFlag []string
@@ -74,9 +75,17 @@ func readSource(name string, stdin io.Reader) (string, error) {
 	return string(data), err
 }
 
-// subcommand runs structure, flatten, query, convert, run, reader or timeline.
+// subcommand runs structure, flatten, query, convert, run, reader, timeline or
+// documents. --clipboard on any of them reads the clipboard in place of FILE.
 func subcommand(name string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	var err error
+	if args, stdin, err = withClipboard(args, stdin); err != nil {
+		fmt.Fprintf(stderr, "o-json %s: %v\n", name, err)
+		return 1
+	}
 	switch name {
+	case "documents":
+		return documentsCmd(args, stdin, stdout, stderr)
 	case "convert":
 		return convertCmd(args, stdin, stdout, stderr)
 	case "run":
@@ -109,6 +118,7 @@ func subcommand(name string, args []string, stdin io.Reader, stdout, stderr io.W
 		cross = fs.Bool("cross", false, "allow a cross product of sibling arrays")
 		showJQ = fs.Bool("jq", false, "print the equivalent jq program instead of the rows")
 	case "query":
+		from = fs.String("from", "", "input format: json, jsonl, jsonc, yaml, toml, csv, tsv, embedded (default: the text as it is)")
 		compact = fs.Bool("compact", false, "print each result on one line")
 	}
 	pos, err := parseArgs(fs, args)
@@ -133,6 +143,18 @@ func subcommand(name string, args []string, stdin io.Reader, stdout, stderr io.W
 	}
 	var out bytes.Buffer
 	if name == "query" {
+		if f := NormalizeFormat(*from); f != "" && f != "jsonl" {
+			// jq reads JSON and JSONL itself; other formats go in as JSON
+			v, _, err := ParseFormat(raw, f)
+			if err != nil {
+				return fail(1, fmt.Errorf("%s: %w", pos[0], err))
+			}
+			data, err := FormatJSON(v, false)
+			if err != nil {
+				return fail(1, err)
+			}
+			raw = string(data)
+		}
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
 		res, err := RunJQResults(ctx, raw, pos[1])
