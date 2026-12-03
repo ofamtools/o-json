@@ -11,6 +11,8 @@ o-json FILE                 # FILE read-only (VIEW); ctrl+e or --edit to edit
 o-json new.json             # a file that does not exist yet opens empty and editable
 curl -s URL | o-json        # stdin, JSON or JSONL, read-only
 o-json --edit FILE          # start editable
+o-json --clipboard          # the clipboard's text, JSON found anywhere in it
+o-json notes.md             # text with JSON inside: each JSON value is listed
 o-json --config DIR FILE    # bindings.json, themes.json, settings.json from DIR
 o-json --smoke [FILE]       # scripted session without a terminal, one line per check
 ```
@@ -31,7 +33,7 @@ unfold, `gg` / `g G` go to the top and bottom, and `space` selects fields at
 any depth for a projection or a flatten. `tab` switches between the tree and
 the data view.
 
-The right pane has four views of the focused path. Switching keeps the focus.
+The right pane has these views of the focused path. Switching keeps the focus.
 
 | key | view |
 | --- | --- |
@@ -39,6 +41,7 @@ The right pane has four views of the focused path. Switching keeps the focus.
 | `2` | Nested data tree. Fold or unfold one node or the visual selection. |
 | `3` | Pretty JSON or `key: value`, scrolled to the focused field. |
 | `4` | Raw text with Vim editing over the whole document or the focused subtree, format/minify toggle, live validation. |
+| `6` | Markdown: the focused string rendered as Markdown (see "Markdown view"). |
 
 Inside the raw editor a digit is a Vim count, so the views there are
 `alt+1` to `alt+4`, and `alt+4` (or `ctrl+t`) switches between the whole
@@ -130,6 +133,127 @@ the whole result.
 
 Press `?` for the keys active where you are and `:` for every command.
 
+## Input from text and the clipboard
+
+o-json takes JSON from anywhere in a text, not only from a `.json` file. When
+the input does not parse as JSON or JSONL, it scans the text for JSON values
+and lists each one as a document; `o-json notes.md` or a log file therefore
+opens with the objects and arrays found in it. Only text that really parses
+counts, and a bracket glued to an identifier, `)` or `]` is not JSON, so
+`A["x"]` and `list[0]` in code are skipped. `{}` and `[]` are skipped too
+(`documents.skipEmpty`).
+
+- `input.extract` in `settings.json` decides when the scan runs: `auto`
+  (default) only when the text does not parse as JSON or JSONL, `always`
+  scans even then, `off` keeps the parse error.
+- `--clipboard` reads the clipboard in place of FILE, on the app and on every
+  subcommand (`o-json documents --clipboard`, `o-json query --clipboard ...`).
+  In the app, the `buffer.paste` verb (`viewer.paste` is kept as an alias)
+  opens the clipboard text as a new buffer, listing the documents in it.
+- `--format embedded` (or `--from embedded` on a subcommand) forces the scan
+  for one run, like `input.extract: always`.
+
+Show the key that runs it with `o-json binding list | grep buffer.paste`.
+
+## Documents pane
+
+The Documents pane sits top left, above Structure. It lists the documents of
+the buffer: the whole value, every JSONL record, every JSON value found in
+text, and the JSON and Markdown held in their strings as children. Each row
+has an icon, a tone and a label (the first of `title`, `name`, `id`, `kind`,
+`type` a document has, else its size).
+
+- It shows when `documents.pane` says so: `auto` (default: the input was text
+  with JSON found in it, or holds more than one document), `text` (only for
+  found text), `always` or `off`. The `documents.toggle` verb shows or hides
+  it for the session.
+- It takes the focus when o-json opens (`documents.focus`, default `true`).
+- `tab` and `shift+tab` cycle the panes in the order they are drawn:
+  Documents, then the data view, then Structure. A second split window joins
+  the cycle, and `shift+tab` goes back. `pane.focus` with `{"pane":
+  "documents"}` (also `structure`, `data`) focuses one by name; `g D` does it
+  for Documents.
+- Moving the selection with `j`/`k` selects a document. With `documents.scope`
+  `all` (default) Structure and the data view follow it; with `buffer`
+  selecting opens it as its own buffer. `h`/`l` fold and unfold the children.
+- `] d` / `[ d` select the next and previous document, `g f` opens the
+  selected document, or the JSON or Markdown string under the cursor, as a new
+  buffer. `document.show {index}`, `document.yank-source` and
+  `buffer.open-document` are verbs without keys.
+
+The keys come from the binding table, so list them instead of copying them
+here:
+
+```
+o-json binding list                          # every key, its command and hint
+o-json binding list | grep -E 'document|pane'
+```
+
+Settings (all optional, in `settings.json`; defaults shown):
+
+| setting | default | meaning |
+| --- | --- | --- |
+| `input.extract` | `auto` | `auto`, `always` or `off` (above) |
+| `documents.pane` | `auto` | `auto`, `text`, `always` or `off`. `off` is the opt-out |
+| `documents.focus` | `true` | focus the pane on open when it is shown. `false` is the opt-out |
+| `documents.height` | `auto` | pane rows, or a number |
+| `documents.tree` | `true` | nested documents as children |
+| `documents.scope` | `all` | `all` or `buffer`: what selecting a row does |
+| `documents.skipEmpty` | `true` | skip `{}` and `[]` found in text |
+| `documents.label` | `["title","name","id","kind","type"]` | keys tried for a row's label |
+| `documents.icons` | `{"object":"{}","array":"[]","markdown":"¶","json":"⧉"}` | icon by kind |
+| `documents.tones` | `{"object":"accent","array":"info","markdown":"success","json":"warning"}` | theme tone by kind |
+| `documents.views` | `{"markdown":6}` | the view a selected document opens in, by kind (`{}` turns it off) |
+| `documents.save` | `new` | `new` or `splice` (below) |
+
+### Saving a buffer extracted from text
+
+A buffer whose JSON was found inside text keeps the text around it. With
+`documents.save` `new` (default) saving asks for a new JSON file, so the
+original text is never overwritten with JSON. With `splice` saving writes each
+edited document back into its place in the original text.
+
+### Facts for your own bindings
+
+Nodes carry read-only facts that a `when` guard in your `bindings.json` can
+test: `facts.pane` (`documents`, `structure` or `data`) and `facts.active` on
+every pane, and `facts.embedded` (`json`, `markdown` or empty) on the Documents
+row, the data view's focused string and the Markdown view. For example,
+`value.expand` is bound with `facts.embedded == "json"`. A binding for the
+Documents pane uses the scope `documents`.
+
+## Nested types
+
+A string value that holds JSON or Markdown is detected and shown as such.
+
+- Structure and the Nested view mark such a string with a badge, and the
+  Nested view shows a JSON string's parsed children under it (inline preview).
+- `e` expands the string under the cursor into its value, as a cast step in
+  the pipeline: `u` undoes it. The jq bar and `y j` show it as `fromjson`.
+- Documents lists them as children of the document that holds them, up to
+  `nested.depth` levels, and `g f` opens one as a buffer.
+
+| setting | default | meaning |
+| --- | --- | --- |
+| `nested.json` | `on` | detect JSON in strings: `on` or `off` |
+| `nested.markdown` | `heuristic` | detect Markdown in strings: `heuristic` or `off` |
+| `nested.depth` | `3` | levels of nested documents |
+| `nested.maxBytes` | `1048576` | longest string checked |
+| `nested.badges` | `true` | badges on such strings. `false` is the opt-out |
+| `nested.inline` | `true` | a JSON string's parsed children in the Nested view. `false` is the opt-out |
+
+## Markdown view
+
+View `6` (`alt+6` in the raw editor) renders the focused string as Markdown.
+Selecting a Markdown document in the Documents pane opens it there, because
+`documents.views` maps `markdown` to `6`; set `documents.views` to `{}` to
+keep the current view. The keys that work inside the view (outline, links,
+headings, copying a code block) are the rows with the `markdown` scope:
+
+```
+o-json binding list | grep markdown
+```
+
 ## Commands without a TTY
 
 Each reads FILE, or stdin as `-`, and prints only on success. Errors go to
@@ -140,7 +264,11 @@ request cannot run.
 o-json structure FILE|- [--format text|json]
 o-json flatten FILE|- [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]
 o-json query FILE|- [--compact] [--] EXPR
+o-json documents FILE|- [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]
 ```
+
+Every command also takes `--clipboard` in place of FILE and `--from FMT` for
+the input format (`o-json --help` lists them all).
 
 `structure` prints the merged shape, one line per field:
 
@@ -169,6 +297,15 @@ such as `-.a`, is taken as the expression unless it names a flag of the
 command. Put `--` before it to be sure. No results print nothing. jq's
 stderr appears only when jq fails, and ctrl+c stops it with status 130.
 
+`documents` lists the JSON documents found in a file, stdin or the clipboard,
+including the JSON and Markdown held in strings (`--nested=false` leaves them
+out). `--format text` (default) prints a table of index, parent, kind, origin,
+position, path and label; `json` and `jsonl` add each document's `value`.
+`--values` prints only the values, one JSON value per line, whatever
+`--format` says. `--extract` overrides `input.extract` for the run.
+`query --from embedded` runs the jq expression over every JSON value found in
+a text.
+
 ## Requirements and dependencies
 
 - Go 1.26.
@@ -186,7 +323,8 @@ Settings, bindings and themes are optional JSONC files in
 given with `--config DIR`). Without them the library defaults apply. o-json
 never writes them, and a broken file shows as a note in the status line.
 
-- `settings.json`: `theme` (a preset name such as `dark` or `light`),
+- `settings.json` (the Documents and nested keys are in their own sections
+  above): `theme` (a preset name such as `dark` or `light`),
   `density` (`compact`, `balanced`, `spacious`), `borders` (`rounded`,
   `sharp`, `minimal`, `none`), `matchMode` (`substring`, `fuzzy`, `regex`),
   `clipboard` (`false` keeps yanks in the register) and `innerJoin`.
