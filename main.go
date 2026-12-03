@@ -76,13 +76,14 @@ func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.
 	}
 
 	app.Add(
-		subCmd("structure", "inspect merged JSON schema structure", "FILE|- [--from FMT] [--format text|json]"),
-		subCmd("flatten", "flatten nested JSON into tabular rows or jq", "FILE|- [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]"),
-		subCmd("query", "run a jq expression against JSON input", "FILE|- [--compact] [--] EXPR"),
-		subCmd("convert", "convert between json, jsonl, jsonc, yaml, toml, csv, tsv and md", "FILE|- [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]"),
-		subCmd("run", "replay a saved JSON transform recipe deterministically", "FILE|- --recipe PATH [--from FMT] [--to FMT] [--compact]"),
+		subCmd("structure", "inspect merged JSON schema structure", "FILE|-|--clipboard [--from FMT] [--format text|json]"),
+		subCmd("flatten", "flatten nested JSON into tabular rows or jq", "FILE|-|--clipboard [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]"),
+		subCmd("query", "run a jq expression against JSON input", "FILE|-|--clipboard [--from FMT] [--compact] [--] EXPR"),
+		subCmd("convert", "convert between json, jsonl, jsonc, yaml, toml, csv, tsv and md", "FILE|-|--clipboard [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]"),
+		subCmd("run", "replay a saved JSON transform recipe deterministically", "FILE|-|--clipboard --recipe PATH [--from FMT] [--to FMT] [--compact]"),
 		subCmd("reader", "list installed declarative readers", "list [--format text|json] [--config DIR]"),
-		subCmd("timeline", "project and filter records through a declarative reader", "FILE|- [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json]"),
+		subCmd("documents", "list the JSON documents found in a file, text or the clipboard, with nested JSON and Markdown", "FILE|-|--clipboard [--from FMT] [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]"),
+		subCmd("timeline", "project and filter records through a declarative reader", "FILE|-|--clipboard [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json]"),
 		tutorialCommand(stdout, stderr),
 		oden.Command{
 			Name:     "capabilities",
@@ -103,7 +104,7 @@ func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.
 					Name:         "o-json",
 					Version:      Version,
 					Summary:      info.Summary,
-					Capabilities: []string{"tui", "jq", "flatten", "structure", "convert", "recipes", "readers", "timeline"},
+					Capabilities: []string{"tui", "jq", "flatten", "structure", "convert", "recipes", "readers", "timeline", "documents", "clipboard"},
 					Commands:     cmds,
 				}
 				if p.Format() == "json" {
@@ -130,12 +131,13 @@ func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.
 		return nil
 	}
 
-	app.HelpText = fmt.Sprintf(usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"])
+	app.HelpText = fmt.Sprintf(usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"], subUsage["documents"])
 	return app
 }
 
-const usage = `usage: o-json [--edit] [--format FMT] [--reader NAME] [--config DIR] [FILE|-]
+const usage = `usage: o-json [--edit] [--format FMT] [--reader NAME] [--config DIR] [FILE|-|--clipboard]
        o-json --smoke [FILE]
+       %s
        %s
        %s
        %s
@@ -159,9 +161,10 @@ func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	smoke := fl.Bool("smoke", false, "run the scripted session without a TTY, print the frame and checks")
 	format := fl.String("format", "", "explicit input format: json, jsonl, jsonc, yaml, toml, csv, tsv (default: auto json/jsonl)")
 	readerName := fl.String("reader", "", "declarative reader to activate on open (e.g. ai-session)")
+	clip := fl.Bool("clipboard", false, "open the clipboard text as the input")
 	cfg := fl.String("config", configDir(), "directory holding bindings.json, themes.json, settings.json and readers/")
 	fl.Usage = func() {
-		fmt.Fprintf(stderr, usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"])
+		fmt.Fprintf(stderr, usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"], subUsage["documents"])
 		fl.PrintDefaults()
 	}
 	pos, err := parseArgs(fl, args)
@@ -179,6 +182,10 @@ func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(pos) == 1 {
 		file = pos[0]
 	}
+	if *clip && file != "" {
+		fmt.Fprintln(stderr, "o-json: --clipboard and FILE are exclusive")
+		return 2
+	}
 	if *smoke {
 		if err := runSmoke(stdout, file); err != nil {
 			fmt.Fprintln(stderr, "o-json smoke:", err)
@@ -193,8 +200,16 @@ func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 	}
 	var b *Buffer
-	auto := file == "" && piped(stdin)
-	if auto || file == "-" {
+	auto := file == "" && !*clip && piped(stdin)
+	if *clip {
+		text, err := readClipboard()
+		if err != nil {
+			fmt.Fprintln(stderr, "o-json:", err)
+			return 1
+		}
+		b, _ = NewBufferWithFormat("", text, inFmt, *edit)
+		b.Name = "[clipboard]"
+	} else if auto || file == "-" {
 		raw, err := io.ReadAll(stdin)
 		if err != nil {
 			fmt.Fprintln(stderr, "o-json: stdin:", err)
