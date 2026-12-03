@@ -20,9 +20,6 @@ import (
 	"ofam.dev/oden"
 )
 
-// Version is the o-json application version.
-const Version = "2.0.0-next"
-
 func main() { os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) }
 
 // run dispatches through the uniform Oden v2 / Ochazuke v2 CLI shell while
