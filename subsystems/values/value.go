@@ -33,13 +33,28 @@ func (k ValueKind) String() string {
 	}
 }
 
-// Scalar carries the typed payload selected by a Value's kind. Number retains
-// the parsed JSON token, including large integers and exponent notation.
-type Scalar struct {
+// ScalarInput supplies the payload for NewScalar. Number retains the parsed
+// JSON token, including large integers and exponent notation.
+type ScalarInput struct {
 	Bool   bool
 	Number json.Number
 	String string
 }
+
+// Scalar carries the typed payload selected by a Value's kind.
+type Scalar struct {
+	boolean bool
+	number  json.Number
+	text    string
+}
+
+func NewScalar(input ScalarInput) Scalar {
+	return Scalar{boolean: input.Bool, number: input.Number, text: input.String}
+}
+
+func (s Scalar) Bool() bool          { return s.boolean }
+func (s Scalar) Number() json.Number { return s.number }
+func (s Scalar) String() string      { return s.text }
 
 type Field struct {
 	Key   string

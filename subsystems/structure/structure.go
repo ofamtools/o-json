@@ -11,3 +11,7 @@ func New() Structure { return Structure{} }
 func (Structure) Index(input StructureInput) ShapeIndex { return Index(input) }
 
 func (Structure) Collect(input CollectionInput) values.MatchSet { return Collect(input) }
+
+func Index(input StructureInput) ShapeIndex { return NewShapeIndex(input).Build() }
+
+func Collect(input CollectionInput) values.MatchSet { return NewCollection(input).Matches() }

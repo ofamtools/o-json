@@ -30,7 +30,10 @@ func field(key string, value values.Value) values.Field {
 }
 
 func scalar(text string) values.Value {
-	return values.NewValue(values.ValueInput{Kind: values.StringKind, Scalar: values.Scalar{String: text}})
+	return values.NewValue(values.ValueInput{
+		Kind:   values.StringKind,
+		Scalar: values.NewScalar(values.ScalarInput{String: text}),
+	})
 }
 
 func revision() values.Revision {

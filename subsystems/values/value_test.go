@@ -9,7 +9,8 @@ import (
 
 func TestValueIsImmutable(t *testing.T) {
 	number := values.NewValue(values.ValueInput{
-		Kind: values.NumberKind, Scalar: values.Scalar{Number: json.Number("9007199254740993.00e-2")},
+		Kind:   values.NumberKind,
+		Scalar: values.NewScalar(values.ScalarInput{Number: json.Number("9007199254740993.00e-2")}),
 	})
 	elements := []values.Value{number}
 	array := values.NewValue(values.ValueInput{Kind: values.ArrayKind, Elements: elements})
@@ -29,8 +30,27 @@ func TestValueIsImmutable(t *testing.T) {
 		t.Fatal("duplicate key did not retain its final null")
 	}
 	got, ok := pathOf(t, "$[0]").Lookup(array)
-	if scalar, scalarOK := got.Scalar(); !ok || !scalarOK || scalar.Number != "9007199254740993.00e-2" {
-		t.Fatalf("array changed or number token lost: %q", scalar.Number)
+	if scalar, scalarOK := got.Scalar(); !ok || !scalarOK || scalar.Number() != "9007199254740993.00e-2" {
+		t.Fatalf("array changed or number token lost: %q", scalar.Number())
+	}
+}
+
+func TestScalarCopiesInput(t *testing.T) {
+	input := values.ScalarInput{Bool: true}
+	boolean := values.NewValue(values.ValueInput{Kind: values.BoolKind, Scalar: values.NewScalar(input)})
+	input.Bool = false
+	payload, ok := boolean.Scalar()
+	if !ok || !payload.Bool() {
+		t.Fatal("bool payload changed after editing the input")
+	}
+
+	text := values.NewValue(values.ValueInput{
+		Kind:   values.StringKind,
+		Scalar: values.NewScalar(values.ScalarInput{String: "abc"}),
+	})
+	payload, ok = text.Scalar()
+	if !ok || payload.String() != "abc" {
+		t.Fatal("string payload did not survive construction")
 	}
 }
 
