@@ -2,304 +2,97 @@ package main
 
 import (
 	"bytes"
-	"encoding/csv"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"path/filepath"
-	"strings"
+
+	"ofam.dev/o-json/subsystems/formats"
 )
 
-// InputFormats lists every explicit format accepted by --format / --from.
-var InputFormats = []string{"json", "jsonl", "jsonc", "yaml", "toml", "csv", "tsv", "embedded"}
+var InputFormats = formats.InputFormats()
+var OutputFormats = formats.OutputFormats()
 
-// OutputFormats lists every format accepted by convert --to.
-var OutputFormats = []string{"json", "jsonl", "jsonc", "yaml", "toml", "csv", "tsv", "md", "pretty", "minified"}
+func NormalizeFormat(name string) string  { return formats.NormalizeFormat(name) }
+func InferInputFormat(path string) string { return formats.InferInputFormat(path) }
 
-// NormalizeFormat canonicalizes format aliases (yml->yaml, ndjson->jsonl, markdown->md).
-func NormalizeFormat(f string) string {
-	switch strings.ToLower(strings.TrimSpace(f)) {
-	case "yml":
-		return "yaml"
-	case "ndjson":
-		return "jsonl"
-	case "markdown":
-		return "md"
-	case "tab":
-		return "tsv"
-	default:
-		return strings.ToLower(strings.TrimSpace(f))
-	}
-}
-
-// InferInputFormat returns the format implied by a file extension, or "" for auto JSON/JSONL.
-func InferInputFormat(path string) string {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".json":
-		return ""
-	case ".jsonl", ".ndjson":
-		return "jsonl"
-	case ".jsonc":
-		return "jsonc"
-	case ".yaml", ".yml":
-		return "yaml"
-	case ".toml":
-		return "toml"
-	case ".csv":
-		return "csv"
-	case ".tsv", ".tab":
-		return "tsv"
-	}
-	return ""
-}
-
-// ParseFormat decodes raw according to an explicit opt-in format. When format is
-// empty, it reads JSON, then JSONL, then (input.extract auto) the JSON objects
-// found inside text; ParseInput also returns the documents.
 func ParseFormat(raw, format string) (any, bool, error) {
-	p, err := ParseInput(raw, format, ScanOptions{})
-	return p.Value, p.JSONL, err
+	parsed, err := ParseInput(raw, format, ScanOptions{})
+	return parsed.Value, parsed.JSONL, err
 }
 
-// parseOther decodes the explicit formats that hold one whole value.
-func parseOther(raw, f, format string) (any, error) {
-	switch f {
-	case "json":
-		return ParseJSON(raw)
-	case "jsonc":
-		return ParseJSON(StripJSONC(raw))
-	case "yaml":
-		return ParseYAML(raw)
-	case "toml":
-		return ParseTOML(raw)
-	case "csv":
-		return ParseDelimited(raw, ',')
-	case "tsv":
-		return ParseDelimited(raw, '\t')
-	}
-	return nil, fmt.Errorf("unknown input format %q (use %s)", format, strings.Join(InputFormats, ", "))
-}
+func StripJSONC(raw string) string { return formats.StripJSONC(raw) }
 
-// parseJSONLStrict reads raw as newline-delimited JSON, always returning an array
-// (even when there is a single line).
-func parseJSONLStrict(raw string) ([]any, error) {
-	if strings.TrimSpace(raw) == "" {
-		return nil, ErrEmpty
-	}
-	var out []any
-	for start := 0; start < len(raw); {
-		end := strings.IndexByte(raw[start:], '\n')
-		next := len(raw)
-		if end >= 0 {
-			end += start
-			next = end + 1
-		} else {
-			end = len(raw)
-		}
-		line := strings.TrimRight(raw[start:end], "\r")
-		if strings.TrimSpace(line) != "" {
-			v, err := ParseJSON(line)
-			if err != nil {
-				var pe *ParseError
-				if errors.As(err, &pe) {
-					return nil, parseErr(raw, int64(start+pe.Offset), errors.New(pe.Msg))
-				}
-				return nil, err
-			}
-			out = append(out, v)
-		}
-		start = next
-	}
-	if len(out) == 0 {
-		return nil, ErrEmpty
-	}
-	return out, nil
-}
-
-// StripJSONC removes // line comments, /* */ block comments, and trailing commas
-// before } or ] while preserving string literals and newlines (for error line numbers).
-func StripJSONC(raw string) string {
-	// Pass 1: strip comments outside strings, preserving newlines.
-	var noComments strings.Builder
-	noComments.Grow(len(raw))
-	inStr, esc := false, false
-	for i := 0; i < len(raw); i++ {
-		c := raw[i]
-		if inStr {
-			noComments.WriteByte(c)
-			if esc {
-				esc = false
-			} else if c == '\\' {
-				esc = true
-			} else if c == '"' {
-				inStr = false
-			}
-			continue
-		}
-		if c == '"' {
-			inStr = true
-			noComments.WriteByte(c)
-			continue
-		}
-		if c == '/' && i+1 < len(raw) && raw[i+1] == '/' {
-			i += 2
-			for i < len(raw) && raw[i] != '\n' {
-				i++
-			}
-			if i < len(raw) {
-				noComments.WriteByte('\n')
-			}
-			continue
-		}
-		if c == '/' && i+1 < len(raw) && raw[i+1] == '*' {
-			i += 2
-			for i+1 < len(raw) && !(raw[i] == '*' && raw[i+1] == '/') {
-				if raw[i] == '\n' {
-					noComments.WriteByte('\n')
-				}
-				i++
-			}
-			i++ // skip '/'
-			continue
-		}
-		noComments.WriteByte(c)
-	}
-	s := noComments.String()
-
-	// Pass 2: remove trailing commas before } or ] outside strings.
-	var out strings.Builder
-	out.Grow(len(s))
-	inStr, esc = false, false
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if inStr {
-			out.WriteByte(c)
-			if esc {
-				esc = false
-			} else if c == '\\' {
-				esc = true
-			} else if c == '"' {
-				inStr = false
-			}
-			continue
-		}
-		if c == '"' {
-			inStr = true
-			out.WriteByte(c)
-			continue
-		}
-		if c == ',' {
-			j := i + 1
-			for j < len(s) && (s[j] == ' ' || s[j] == '\t' || s[j] == '\n' || s[j] == '\r') {
-				j++
-			}
-			if j < len(s) && (s[j] == '}' || s[j] == ']') {
-				continue
-			}
-		}
-		out.WriteByte(c)
-	}
-	return out.String()
-}
-
-// ParseDelimited parses CSV or TSV input with a header row into []any of ordered Objects.
 func ParseDelimited(raw string, comma rune) ([]any, error) {
-	if strings.TrimSpace(raw) == "" {
-		return nil, ErrEmpty
+	values, err := formats.ParseDelimited(raw, comma)
+	for i, value := range values {
+		values[i] = fromFormatValue(value)
 	}
-	r := csv.NewReader(strings.NewReader(raw))
-	r.Comma = comma
-	r.FieldsPerRecord = -1
-	r.LazyQuotes = true
-	recs, err := r.ReadAll()
-	if err != nil {
-		return nil, err
-	}
-	if len(recs) == 0 {
-		return nil, ErrEmpty
-	}
-	headers := recs[0]
-	for i, h := range headers {
-		h = strings.TrimPrefix(h, "\ufeff") // strip UTF-8 BOM on first header
-		if h == "" {
-			h = fmt.Sprintf("col%d", i+1)
-		}
-		headers[i] = h
-	}
-	out := make([]any, 0, max(len(recs)-1, 0))
-	for _, rec := range recs[1:] {
-		row := make(Object, 0, len(headers))
-		for i, h := range headers {
-			val := ""
-			if i < len(rec) {
-				val = rec[i]
-			}
-			row = append(row, Field{Key: h, Value: val})
-		}
-		for i := len(headers); i < len(rec); i++ {
-			row = append(row, Field{Key: fmt.Sprintf("col%d", i+1), Value: rec[i]})
-		}
-		out = append(out, row)
-	}
-	return out, nil
+	return values, err
 }
 
-// EncodeFormat serializes v to any supported output format.
-func EncodeFormat(v any, format string, pretty bool) ([]byte, error) {
-	f := NormalizeFormat(format)
-	switch f {
-	case "json", "jsonc":
-		if pretty {
-			return encode(v, "pretty")
-		}
-		return encode(v, "minified")
-	case "pretty", "minified", "jsonl", "csv", "tsv", "yaml", "toml", "md":
-		return encode(v, f)
+func EncodeFormat(value any, format string, pretty bool) ([]byte, error) {
+	return formats.EncodeRaw(toFormatValue(value), tableForCodec(value, format), format, pretty)
+}
+
+func ExportMarkdownTable(w io.Writer, relation Relation) error {
+	return formats.ExportMarkdownTable(w, formatTable(relation))
+}
+
+func tableForCodec(value any, format string) *formats.Table {
+	switch NormalizeFormat(format) {
+	case "csv", "tsv", "md":
+		table := formatTable(TableRelation(value))
+		return &table
 	default:
-		return nil, fmt.Errorf("unknown output format %q (use json, jsonl, jsonc, yaml, toml, csv, tsv, md)", format)
-	}
-}
-
-// ExportMarkdownTable writes r as a GitHub Flavored Markdown table.
-func ExportMarkdownTable(w io.Writer, r Relation) error {
-	if len(r.Columns) == 0 {
 		return nil
 	}
-	esc := func(s string) string {
-		s = strings.ReplaceAll(s, "|", `\|`)
-		s = strings.ReplaceAll(s, "\r\n", "<br>")
-		s = strings.ReplaceAll(s, "\n", "<br>")
-		s = strings.ReplaceAll(s, "\r", "<br>")
-		return s
+}
+
+func formatTable(relation Relation) formats.Table {
+	rows := make([]formats.Object, len(relation.Rows))
+	for i, row := range relation.Rows {
+		rows[i] = toFormatValue(row).(formats.Object)
 	}
-	head := make([]string, len(r.Columns))
-	sep := make([]string, len(r.Columns))
-	for i, c := range r.Columns {
-		head[i] = esc(c)
-		sep[i] = "---"
-	}
-	if _, err := fmt.Fprintf(w, "| %s |\n| %s |\n", strings.Join(head, " | "), strings.Join(sep, " | ")); err != nil {
-		return err
-	}
-	cells := make([]string, len(r.Columns))
-	for _, row := range r.Rows {
-		for i, c := range r.Columns {
-			x := cell(row, c)
-			if i < len(row) && row[i].Key == c {
-				x = row[i].Value
-			}
-			if x == nil {
-				cells[i] = ""
-			} else {
-				cells[i] = esc(jqString(x))
-			}
+	return formats.NewTable(relation.Columns, rows)
+}
+
+func toFormatValue(value any) any {
+	switch value := value.(type) {
+	case Object:
+		out := make(formats.Object, len(value))
+		for i, field := range value {
+			out[i] = formats.NewField(field.Key, toFormatValue(field.Value))
 		}
-		if _, err := fmt.Fprintf(w, "| %s |\n", strings.Join(cells, " | ")); err != nil {
-			return err
+		return out
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = toFormatValue(item)
 		}
+		return out
+	default:
+		return value
 	}
-	return nil
+}
+
+func fromFormatValue(value any) any {
+	switch value := value.(type) {
+	case formats.Object:
+		out := make(Object, len(value))
+		for i, field := range value {
+			out[i] = Field{Key: field.Key(), Value: fromFormatValue(field.Value())}
+		}
+		return out
+	case []any:
+		out := make([]any, len(value))
+		for i, item := range value {
+			out[i] = fromFormatValue(item)
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 // convertCmd implements `o-json convert FILE|- --from FMT --to FMT [--compact|--pretty] [--timeline]`.
@@ -360,4 +153,17 @@ func convertCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fail(1, err)
 	}
 	return 0
+}
+
+// parseOther and parseJSONLStrict keep the former scanner callable while
+// the documents peer replaces its dispatch.
+func parseOther(raw, _, format string) (any, error) {
+	value, _, err := formats.DecodeRaw(raw, format)
+	return fromFormatValue(value), legacyFormatError(err)
+}
+
+func parseJSONLStrict(raw string) ([]any, error) {
+	value, _, err := formats.DecodeRaw(raw, "jsonl")
+	rows, _ := fromFormatValue(value).([]any)
+	return rows, legacyFormatError(err)
 }
