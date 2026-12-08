@@ -176,7 +176,7 @@ has an icon, a tone and a label (the first of `title`, `name`, `id`, `kind`,
 - Moving the selection with `j`/`k` selects a document. With `documents.scope`
   `all` (default) Structure and the data view follow it; with `buffer`
   selecting opens it as its own buffer. `h`/`l` fold and unfold the children.
-- `] d` / `[ d` select the next and previous document, `g f` opens the
+- `g j` / `g k` select the next and previous document, `g f` opens the
   selected document, or the JSON or Markdown string under the cursor, as a new
   buffer. `document.show {index}`, `document.yank-source` and
   `buffer.open-document` are verbs without keys.
@@ -194,6 +194,7 @@ Settings (all optional, in `settings.json`; defaults shown):
 | setting | default | meaning |
 | --- | --- | --- |
 | `input.extract` | `auto` | `auto`, `always` or `off` (above) |
+| `trail.placement` | `"header"` | Show the full location trail in the header or title, or turn it off |
 | `documents.pane` | `auto` | `auto`, `text`, `always` or `off`. `off` is the opt-out |
 | `documents.focus` | `true` | focus the pane on open when it is shown. `false` is the opt-out |
 | `documents.height` | `auto` | pane rows, or a number |

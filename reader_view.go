@@ -13,10 +13,13 @@ import (
 // readerEntries returns the declarative timeline projection for buffer b
 // under the currently active Reader and toggle state.
 func (a *App) readerEntries(b *Buffer) []TimelineEntry {
+	return a.readerEntriesFrom(a.display(b))
+}
+
+func (a *App) readerEntriesFrom(v any) []TimelineEntry {
 	if a.reader == nil {
 		return nil
 	}
-	v := a.display(b)
 	return ProjectTimeline(v, *a.reader, a.readerState)
 }
 
@@ -29,7 +32,7 @@ func (a *App) readerNode(w *window, b *Buffer, id string, width, h int, focused 
 		n.ID = id
 		return n, fmt.Sprintf("5 Reader · %s · none", bufName(b))
 	}
-	entries := a.readerEntries(b)
+	entries := a.readerEntriesFrom(a.viewDisplay(b))
 	title := fmt.Sprintf("5 %s · %s · %d items", a.reader.Name, bufName(b), len(entries))
 	// Append declarative toggle status badges to the panel title.
 	var badges []string
@@ -57,11 +60,7 @@ func (a *App) readerNode(w *window, b *Buffer, id string, width, h int, focused 
 		n.ID = id
 		return n, title
 	}
-	cur := min(max(w.readerIdx, 0), len(entries)-1)
-	w.readerIdx = cur
-	w.readerOff = min(max(w.readerOff, cur-h+1), cur)
-	off := min(max(w.readerOff, 0), max(len(entries)-h, 0))
-	w.readerOff = off
+	cur, off := readerViewport(w.readerIdx, w.readerOff, len(entries), h)
 
 	bg := "selected.inactive"
 	if focused {
@@ -108,6 +107,12 @@ func (a *App) readerNode(w *window, b *Buffer, id string, width, h int, focused 
 	return n, title
 }
 
+func readerViewport(index, offset, count, height int) (int, int) {
+	index = min(max(index, 0), max(count-1, 0))
+	offset = min(max(offset, index-height+1), index)
+	return index, min(max(offset, 0), max(count-height, 0))
+}
+
 // readerMotion navigates the Reader/Timeline view and keeps u.focus synced to the
 // underlying raw JSON record so pressing 1-4 inspects that exact record.
 func (a *App) readerMotion(s core.State, c core.Command) (core.State, []core.Effect) {
@@ -117,7 +122,10 @@ func (a *App) readerMotion(s core.State, c core.Command) (core.State, []core.Eff
 	if len(entries) == 0 {
 		return s, nil
 	}
-	w.readerIdx = moveIdx(w.readerIdx, len(entries), a.geometry().rows(), c)
+	height := a.geometry().rows()
+	current, offset := readerViewport(w.readerIdx, w.readerOff, len(entries), height)
+	next := moveIdx(current, len(entries), height, c)
+	w.readerIdx, w.readerOff = readerViewport(next, offset, len(entries), height)
 	a.syncReaderFocus(w, b, entries)
 	return s, nil
 }

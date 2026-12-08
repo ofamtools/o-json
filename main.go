@@ -14,9 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
 	"ofam.dev/ochazuke/cli"
-	"ofam.dev/ochazuke/core"
 	"ofam.dev/oden"
 )
 
@@ -38,15 +36,14 @@ func progName() string {
 }
 
 func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.App {
+	catalog := loadAppCatalog(configDir())
 	info := cli.AppInfo{
-		Name:     "o-json",
-		Version:  Version,
-		Summary:  "Terminal JSON workspace: structure tree, table/nested/pretty/raw views, relational flatten, live jq",
-		Modes:    func() []core.Mode { return modes },
-		Bindings: func() []core.Binding { return defaultBindings() },
-		Specs:    func() []core.CommandSpec { return commandSpecs() },
-		RunTUI: func(_ context.Context, tuiArgs []string) error {
-			if code := interactive(tuiArgs, stdin, stdout, stderr); code != 0 {
+		Name:    "o-json",
+		Version: Version,
+		Summary: "Terminal JSON workspace: structure tree, table/nested/pretty/raw views, relational flatten, live jq",
+		Modes:   catalog.Modes, Bindings: catalog.Bindings, Specs: catalog.Specs, ExportConfig: catalog.Export,
+		RunTUI: func(ctx context.Context, tuiArgs []string) error {
+			if code := interactive(ctx, tuiArgs, stdin, stdout, stderr); code != 0 {
 				return &oden.ExitError{Code: code}
 			}
 			return nil
@@ -58,11 +55,8 @@ func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.
 
 	app := cli.NewApp(info, args, oden.WithStdio(stdin, stdout, stderr))
 
-	subCmd := func(name, summary, usage string) oden.Command {
+	subCmd := func(name string) oden.Command {
 		return oden.Command{
-			Name:    name,
-			Summary: summary,
-			Usage:   usage,
 			Run: func(_ context.Context, subArgs []string) error {
 				if code := subcommand(name, subArgs, stdin, stdout, stderr); code != 0 {
 					return &oden.ExitError{Code: code}
@@ -72,63 +66,54 @@ func newOdenApp(args []string, stdin io.Reader, stdout, stderr io.Writer) *oden.
 		}
 	}
 
-	app.Add(
-		subCmd("structure", "inspect merged JSON schema structure", "FILE|-|--clipboard [--from FMT] [--format text|json]"),
-		subCmd("flatten", "flatten nested JSON into tabular rows or jq", "FILE|-|--clipboard [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]"),
-		subCmd("query", "run a jq expression against JSON input", "FILE|-|--clipboard [--from FMT] [--compact] [--] EXPR"),
-		subCmd("convert", "convert between json, jsonl, jsonc, yaml, toml, csv, tsv and md", "FILE|-|--clipboard [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]"),
-		subCmd("run", "replay a saved JSON transform recipe deterministically", "FILE|-|--clipboard --recipe PATH [--from FMT] [--to FMT] [--compact]"),
-		subCmd("reader", "list installed declarative readers", "list [--format text|json] [--config DIR]"),
-		subCmd("documents", "list the JSON documents found in a file, text or the clipboard, with nested JSON and Markdown", "FILE|-|--clipboard [--from FMT] [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]"),
-		subCmd("timeline", "project and filter records through a declarative reader", "FILE|-|--clipboard [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json]"),
-		tutorialCommand(stdout, stderr),
-		oden.Command{
-			Name:     "capabilities",
-			Audience: oden.AudienceMachine,
-			Summary:  "print application capabilities (--json for JSON)",
-			Usage:    "[--json|--format json|table]",
-			Handle: func(c *oden.Ctx) error {
-				p, err := c.Parse(nil)
-				if err != nil {
-					return err
-				}
-				entries := app.Catalog().Entries
-				cmds := make([]string, 0, len(entries))
-				for _, e := range entries {
-					cmds = append(cmds, e.Name)
-				}
-				out := oden.Capabilities{
-					Name:         "o-json",
-					Version:      Version,
-					Summary:      info.Summary,
-					Capabilities: []string{"tui", "jq", "flatten", "structure", "convert", "recipes", "readers", "timeline", "documents", "clipboard"},
-					Commands:     cmds,
-				}
-				if p.Format() == "json" {
-					return c.WriteJSON(out)
-				}
-				rows := [][]string{
-					{"name", out.Name},
-					{"version", out.Version},
-					{"summary", out.Summary},
-					{"capabilities", strings.Join(out.Capabilities, ", ")},
-					{"commands", strings.Join(out.Commands, ", ")},
-				}
-				return c.WriteTable([]string{"field", "value"}, rows)
-			},
+	atoms := map[string]oden.Command{}
+	for _, name := range []string{"structure", "flatten", "query", "convert", "run", "reader", "documents", "timeline"} {
+		atoms["cli."+name] = subCmd(name)
+	}
+	atoms["cli.tutorial"] = tutorialCommand(stdout, stderr)
+	atoms["cli.capabilities"] = oden.Command{
+		Handle: func(c *oden.Ctx) error {
+			p, err := c.Parse(nil)
+			if err != nil {
+				return err
+			}
+			entries := app.Catalog().Entries
+			cmds := make([]string, 0, len(entries))
+			for _, e := range entries {
+				cmds = append(cmds, e.Name)
+			}
+			out := oden.Capabilities{
+				Name:         "o-json",
+				Version:      Version,
+				Summary:      info.Summary,
+				Capabilities: []string{"tui", "jq", "flatten", "structure", "convert", "recipes", "readers", "timeline", "documents", "clipboard"},
+				Commands:     cmds,
+			}
+			if p.Format() == "json" {
+				return c.WriteJSON(out)
+			}
+			rows := [][]string{
+				{"name", out.Name},
+				{"version", out.Version},
+				{"summary", out.Summary},
+				{"capabilities", strings.Join(out.Capabilities, ", ")},
+				{"commands", strings.Join(out.Commands, ", ")},
+			}
+			return c.WriteTable([]string{"field", "value"}, rows)
 		},
-	)
+	}
+	app.Add(catalog.cliCommands(atoms)...)
 
 	// Preserve positional FILE opening (`o-json data.json`), `--edit`, `--config`,
 	// and stdin piping (`cat data.json | o-json` or `o-json -`).
-	app.Default = func(_ context.Context, rootArgs []string) error {
-		if code := interactive(rootArgs, stdin, stdout, stderr); code != 0 {
+	app.Default = func(ctx context.Context, rootArgs []string) error {
+		if code := interactive(ctx, rootArgs, stdin, stdout, stderr); code != 0 {
 			return &oden.ExitError{Code: code}
 		}
 		return nil
 	}
 
-	app.HelpText = fmt.Sprintf(usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"], subUsage["documents"])
+	app.HelpText = appUsage(catalog)
 	return app
 }
 
@@ -151,7 +136,13 @@ it editable. A FILE that does not exist yet opens empty and editable. Press
 flags:
 `
 
-func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+func appUsage(catalog *appCatalog) string {
+	return fmt.Sprintf(usage, catalog.CLIHelp("structure"), catalog.CLIHelp("flatten"),
+		catalog.CLIHelp("query"), catalog.CLIHelp("convert"), catalog.CLIHelp("run"),
+		catalog.CLIHelp("reader"), catalog.CLIHelp("timeline"), catalog.CLIHelp("documents"))
+}
+
+func interactive(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fl := flag.NewFlagSet("o-json", flag.ContinueOnError)
 	fl.SetOutput(stderr)
 	edit := fl.Bool("edit", false, "open FILE or stdin editable")
@@ -161,7 +152,7 @@ func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	clip := fl.Bool("clipboard", false, "open the clipboard text as the input")
 	cfg := fl.String("config", configDir(), "directory holding bindings.json, themes.json, settings.json and readers/")
 	fl.Usage = func() {
-		fmt.Fprintf(stderr, usage, subUsage["structure"], subUsage["flatten"], subUsage["query"], subUsage["convert"], subUsage["run"], subUsage["reader"], subUsage["timeline"], subUsage["documents"])
+		fmt.Fprint(stderr, appUsage(loadAppCatalog(*cfg)))
 		fl.PrintDefaults()
 	}
 	pos, err := parseArgs(fl, args)
@@ -230,7 +221,7 @@ func interactive(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 	}
 	// With piped stdin, Bubble Tea reads keys from the controlling TTY.
-	if _, err := tea.NewProgram(newShellWithReader(b, *cfg, *readerName)).Run(); err != nil {
+	if err := runTerminal(ctx, newShellWithReader(b, *cfg, *readerName)); err != nil {
 		fmt.Fprintln(stderr, "o-json:", err)
 		return 1
 	}

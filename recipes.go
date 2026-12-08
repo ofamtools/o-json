@@ -1,14 +1,18 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"ofam.dev/o-json/subsystems/documents"
+	"ofam.dev/o-json/subsystems/transforms"
+	"ofam.dev/o-json/subsystems/values"
 )
 
 // Recipe is a declarative, saveable and replayable transformation pipeline.
@@ -22,11 +26,11 @@ type Recipe struct {
 
 // LoadRecipe reads a JSON or JSONC recipe file from path.
 func LoadRecipe(path string) (Recipe, error) {
-	data, err := os.ReadFile(path)
+	data, err := documents.ReadSource(context.Background(), path, nil)
 	if err != nil {
 		return Recipe{}, err
 	}
-	clean := StripJSONC(string(data))
+	clean := StripJSONC(data)
 	var r Recipe
 	if err := json.Unmarshal([]byte(clean), &r); err != nil {
 		return Recipe{}, fmt.Errorf("recipe %s: %w", path, err)
@@ -45,7 +49,7 @@ func SaveRecipe(path string, r Recipe) error {
 	}
 	data = append(data, '\n')
 	if dir := filepath.Dir(path); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := documents.EnsureDir(context.Background(), dir); err != nil {
 			return err
 		}
 	}
@@ -63,22 +67,12 @@ func RunRecipe(raw string, r Recipe, fromOverride, toOverride string, pretty boo
 	if err != nil {
 		return nil, err
 	}
-	resolved := make([]Operation, 0, len(r.Operations))
-	for i, op := range r.Operations {
-		if op.Kind == "scope" {
-			resolved = append(resolved, op)
-			continue
-		}
-		step, err := ResolveStep(v, resolved, op)
-		if err != nil {
-			return nil, fmt.Errorf("recipe step %d (%s): %w", i+1, op.Kind, err)
-		}
-		resolved = append(resolved, step)
-	}
-	out, err := ApplyPipeline(v, resolved)
+	pipeline := transforms.NewPipeline(operationInput(v, values.Revision{}, r.Operations))
+	change, err := pipeline.Replay()
 	if err != nil {
-		return nil, err
+		return nil, legacyOperationError(err)
 	}
+	out := operationLegacyValue(change.Value())
 	outFmt := r.To
 	if toOverride != "" {
 		outFmt = toOverride

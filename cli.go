@@ -14,6 +14,8 @@ import (
 	"text/tabwriter"
 	"unicode"
 	"unicode/utf8"
+
+	"ofam.dev/o-json/subsystems/documents"
 )
 
 var subUsage = map[string]string{
@@ -67,12 +69,7 @@ func parseArgs(fs *flag.FlagSet, args []string) ([]string, error) {
 
 // readSource reads a file, or stdin for "-".
 func readSource(name string, stdin io.Reader) (string, error) {
-	if name == "-" {
-		data, err := io.ReadAll(stdin)
-		return string(data), err
-	}
-	data, err := os.ReadFile(name)
-	return string(data), err
+	return documents.ReadSource(context.Background(), name, stdin)
 }
 
 // subcommand runs structure, flatten, query, convert, run, reader, timeline or

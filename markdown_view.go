@@ -3,9 +3,7 @@ package main
 import (
 	"fmt"
 	"maps"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"ofam.dev/ochazuke/config"
@@ -45,9 +43,10 @@ const inlineMax = 8
 // mdState is one window's Markdown reader: the widget model and the
 // source it was built for.
 type mdState struct {
-	m    *markdown.Model
-	src  string
-	from string // buffer and path the source came from
+	m        *markdown.Model
+	src      string
+	from     string // buffer and path the source came from
+	detected bool
 }
 
 // embedded is what the string v holds under the nested.* settings.
@@ -143,12 +142,12 @@ func skipAttached(rows []Path, from, to int) int {
 
 // valueFacts adds the facts a pane carries about the focused value of b:
 // facts.embedded ("json", "markdown" or "") for binding when guards.
-func (a *App) valueFacts(b *Buffer, facts map[string]any) map[string]any {
+func (a *App) valueFacts(b *Buffer, focus Path, facts map[string]any) map[string]any {
 	out := maps.Clone(facts)
 	if out == nil {
 		out = map[string]any{}
 	}
-	x, _ := AtPath(a.display(b), a.bufUI(b).focus)
+	x, _ := AtPath(a.viewDisplay(b), focus)
 	out["embedded"], _ = a.embedded(x)
 	return out
 }
@@ -157,9 +156,9 @@ func (a *App) valueFacts(b *Buffer, facts map[string]any) map[string]any {
 // itself for a buffer read as text (or that is not JSON) focused at the
 // root; any other value as a JSON code block. detected says whether the
 // shown text was detected as Markdown.
-func (a *App) markdownSource(b *Buffer) (src, where string, detected bool) {
-	focus := a.bufUI(b).focus
-	v, ok := AtPath(a.display(b), focus)
+func (a *App) markdownSource(w *window, b *Buffer) (src, where string, detected bool) {
+	focus := a.dataFocus(w, b)
+	v, ok := AtPath(a.viewDisplay(b), focus)
 	switch s, str := v.(string); {
 	case str:
 		return s, focus.String(), looksLikeMarkdown(s)
@@ -173,30 +172,52 @@ func (a *App) markdownSource(b *Buffer) (src, where string, detected bool) {
 	return "```json\n" + strings.TrimRight(string(out), "\n") + "\n```", focus.String(), false
 }
 
-// markdownModel is window w's reader, rebuilt when the source changes and
+// prepareMarkdown updates window w's reader, rebuilt when the source changes and
 // scrolled to the top when the focus moves to another value.
-func (a *App) markdownModel(w *window, b *Buffer, rows int) (*markdown.Model, string, bool) {
-	src, where, detected := a.markdownSource(b)
-	from := fmt.Sprint(b.ID, " ", where)
+func (a *App) prepareMarkdown(w *window, b *Buffer, rows int) {
+	src, where, detected := a.markdownSource(w, b)
 	if w.md == nil {
-		w.md = &mdState{m: markdown.New("", src), src: src, from: from}
+		w.md = &mdState{}
 	}
-	if w.md.from != from {
-		w.md.m.Offset, w.md.from = 0, from
+	w.md.m = a.projectMarkdown(w.md, b.ID, src, where, rows)
+	w.md.src, w.md.from, w.md.detected = src, fmt.Sprint(b.ID, " ", where), detected
+}
+
+func (a *App) projectMarkdown(previous *mdState, id int, src, where string, rows int) *markdown.Model {
+	var m *markdown.Model
+	from := fmt.Sprint(id, " ", where)
+	if previous != nil && previous.m != nil {
+		model := *previous.m
+		m = &model
+		if previous.from != from {
+			m.Offset = 0
+		}
+		if previous.src != src {
+			m.SetSource(src)
+		}
+	} else {
+		m = markdown.New("", src)
 	}
-	if w.md.src != src {
-		w.md.m.SetSource(src)
-		w.md.src = src
-	}
-	w.md.m.PageSize, w.md.m.Title = rows, where
-	return w.md.m, where, detected
+	m.PageSize, m.Title = rows, where
+	return m
 }
 
 // markdownNode is view 6: the focused string rendered through
 // widgets/markdown, titled with where it came from; text that was not
 // detected as Markdown is rendered anyway and the title says so.
 func (a *App) markdownNode(w *window, b *Buffer, id string, rows int) (ui.ViewNode, string) {
-	m, where, detected := a.markdownModel(w, b, rows)
+	var m *markdown.Model
+	var where string
+	var detected bool
+	if w.md != nil && w.md.m != nil {
+		model := *w.md.m
+		model.PageSize = rows
+		m, where, detected = &model, model.Title, w.md.detected
+	} else {
+		var src string
+		src, where, detected = a.markdownSource(w, b)
+		m = a.projectMarkdown(nil, b.ID, src, where, rows)
+	}
 	title := fmt.Sprintf("%d %s · %s · %s", viewMarkdown, viewNames[viewMarkdown], bufName(b), where)
 	if !detected {
 		title += " · not detected"
@@ -217,7 +238,7 @@ func (a *App) markdownNode(w *window, b *Buffer, id string, rows int) (ui.ViewNo
 	return body, title
 }
 
-// markdownMotion scrolls view 6: the standard motions and ] ] / [ [
+// markdownMotion scrolls view 6: the standard motions and } / {
 // (motion.block.next/prev: the next or previous heading).
 func (a *App) markdownMotion(s core.State, c core.Command) (core.State, []core.Effect) {
 	if w := a.active(); w.md != nil {
@@ -248,17 +269,7 @@ func (a *App) markdownCmd(s core.State, c core.Command) (core.State, []core.Effe
 
 // openerFor is the system opener for URLs (open, xdg-open), nil when there
 // is none. Tests swap it.
-var openerFor = func() func(string) error {
-	tool := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		tool = "open"
-	}
-	path, err := exec.LookPath(tool)
-	if err != nil {
-		return nil
-	}
-	return func(target string) error { return exec.Command(path, target).Start() }
-}
+var openerFor = systemOpener
 
 // openLink opens a link: a URL with the system opener, a file path
 // (relative to the buffer's file) as a new buffer through file.load.
@@ -303,16 +314,4 @@ func (a *App) valueExpand(s core.State, c core.Command) (core.State, []core.Effe
 	}
 	a.applyAt(nil, Operation{Kind: "cast", Path: p, Mode: "json"})
 	return s, nil
-}
-
-// markdownBindings are view 6's heading keys: ] ] and [ [ run the standard
-// block motions, which the reader reads as the next and previous heading.
-func markdownBindings() []core.Binding {
-	var out []core.Binding
-	for _, r := range [][3]string{{"] ]", "motion.block.next", "next"}, {"[ [", "motion.block.prev", "previous"}} {
-		bd := keyBind("normal", r[0], r[1], "", nil)
-		bd.Scope, bd.Hint = scopeMarkdown, "Markdown view: "+r[2]+" heading"
-		out = append(out, bd)
-	}
-	return out
 }

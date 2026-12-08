@@ -1,32 +1,30 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 	"strings"
+
+	"ofam.dev/o-json/subsystems/workspace"
 )
 
 // pasterFor returns the function that reads the system clipboard, or nil
 // when no tool is installed. It is a variable so tests swap in a fake.
 var pasterFor = systemPaster
 
-// systemPaster reads with the first clipboard tool on PATH, or is nil. It
-// mirrors systemCopier (app.go).
+// systemPaster reads through the session-independent workspace transport.
 func systemPaster() func() (string, error) {
-	for _, tool := range [][]string{{"pbpaste"}, {"wl-paste", "--no-newline"}, {"xclip", "-selection", "clipboard", "-o"}, {"xsel", "--clipboard", "--output"}} {
-		path, err := exec.LookPath(tool[0])
-		if err != nil {
-			continue
-		}
-		args := tool[1:]
-		return func() (string, error) {
-			out, err := exec.Command(path, args...).Output()
-			return string(out), err
-		}
+	if !clipboardAvailable(hostWorkspace, workspace.ClipboardCanRead) {
+		return nil
 	}
-	return nil
+	return func() (string, error) {
+		result, err := hostWorkspace.Dispatch(context.Background(), workspace.Input{
+			Clipboard: workspace.Clipboard{Action: workspace.ClipboardRead},
+		})
+		return result.ClipboardText(), err
+	}
 }
 
 // readClipboard reads the clipboard through pasterFor.

@@ -1,0 +1,1205 @@
+[
+  {
+    "atom": "view.table",
+    "description": "Table view of the focused array (the column under the cursor shows in full)",
+    "id": "view.table",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "view.nested",
+    "description": "Nested data browser (h/l fold, v selects rows to fold)",
+    "id": "view.nested",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "view.pretty",
+    "description": "Pretty JSON at the focused path (again: key: value lines)",
+    "id": "view.pretty",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "view.raw",
+    "description": "Raw text in a vim editor (again: the focused subtree only)",
+    "id": "view.raw",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "view.reader",
+    "description": "Declarative reader / timeline view (switch back to raw JSON with 1-4)",
+    "id": "view.reader",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "view.markdown",
+    "description": "Markdown view of the focused string (g O outline, } next heading)",
+    "id": "view.markdown",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.toc.toggle",
+    "description": "Markdown view: show or hide the outline (table of contents)",
+    "id": "markdown.toc.toggle",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.toc.next",
+    "description": "Markdown view: select the next heading in the outline",
+    "id": "markdown.toc.next",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.toc.prev",
+    "description": "Markdown view: select the previous heading in the outline",
+    "id": "markdown.toc.prev",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.heading.jump",
+    "description": "Markdown view: scroll to the selected heading",
+    "id": "markdown.heading.jump",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "heading index (default: the selected one)",
+        "name": "index",
+        "type": "int"
+      }
+    ],
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.link.next",
+    "description": "Markdown view: next link",
+    "id": "markdown.link.next",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.link.prev",
+    "description": "Markdown view: previous link",
+    "id": "markdown.link.prev",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.link.open",
+    "description": "Markdown view: open the active link (a URL with the system opener, a file as a buffer)",
+    "id": "markdown.link.open",
+    "kind": "verb",
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "markdown.code.yank",
+    "description": "Markdown view: copy the code block at the top of the view",
+    "id": "markdown.code.yank",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "code block index (default: the one at the top of the view)",
+        "name": "index",
+        "type": "int"
+      }
+    ],
+    "scope": "markdown",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "value.expand",
+    "description": "Expand the string holding JSON under the cursor into its value (a cast step: u undoes)",
+    "id": "value.expand",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "the string to expand (default: the focused value)",
+        "name": "path",
+        "type": "string"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "reader.select",
+    "description": "Select a declarative reader (e.g. ai-session) or turn off",
+    "id": "reader.select",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "reader.toggle.thinking",
+    "description": "Reader: toggle thinking blocks",
+    "id": "reader.toggle.thinking",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "reader.toggle.tools",
+    "description": "Reader: toggle tool call/result blocks",
+    "id": "reader.toggle.tools",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "reader.filter.tools",
+    "description": "Reader: filter tool calls by regex/substring pattern",
+    "id": "reader.filter.tools",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "recipe.save",
+    "description": "Save the current pipeline as a reusable JSON recipe file",
+    "id": "recipe.save",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "pane.toggle",
+    "description": "Next pane, in the order the panes are drawn",
+    "id": "pane.toggle",
+    "kind": "verb",
+    "params": [
+      {
+        "default": 1,
+        "description": "panes to move: 1 next, -1 previous",
+        "name": "delta",
+        "type": "int"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "pane.focus",
+    "description": "Focus a pane by name: documents, structure, data",
+    "id": "pane.focus",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "pane name: documents, structure, data",
+        "name": "pane",
+        "required": true,
+        "type": "string"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "pane.enter",
+    "description": "Open the data window from the tree, or fold the nested row",
+    "id": "pane.enter",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "select.toggle",
+    "description": "Select or unselect the field under the tree cursor (any depth)",
+    "id": "select.toggle",
+    "kind": "verb",
+    "scope": "tree",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "select.clear",
+    "description": "Clear the visual rows, then the field selection",
+    "id": "select.clear",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "select.project",
+    "description": "Project the selected fields as a pipeline step",
+    "id": "select.project",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "flatten",
+    "description": "Flatten the selected fields (or the subtree) to one row per deepest array element",
+    "id": "flatten",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "flatten.inner",
+    "description": "Toggle inner join for flatten: drop parents whose arrays are empty",
+    "id": "flatten.inner",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.keyby",
+    "description": "Array to object, keyed by the focused field",
+    "id": "shape.keyby",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.entries",
+    "description": "Object to array of entries, its keys in a column you name (key by default)",
+    "id": "shape.entries",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.convert",
+    "description": "Convert shape: key by field, wrap in object/array, or object to entries/values/keys",
+    "id": "shape.convert",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.group",
+    "description": "Group rows by the focused column",
+    "id": "shape.group",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.hoist",
+    "description": "Hoist focused/marked fields up one level, or splat an object into its parent",
+    "id": "shape.hoist",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.nest",
+    "description": "Move focused/marked fields into an existing sibling object or a new nested object",
+    "id": "shape.nest",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "shape.transfer",
+    "description": "Transfer focused/marked fields or subtree into the other split window",
+    "id": "shape.transfer",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "column.rename",
+    "description": "Rename the focused column",
+    "id": "column.rename",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "column.drop",
+    "description": "Drop the focused column",
+    "id": "column.drop",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "sort.cycle",
+    "description": "Sort rows by the focused column: ascending, descending, off",
+    "id": "sort.cycle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "filter.all",
+    "description": "Filter rows across all columns",
+    "id": "filter.all",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "filter.field",
+    "description": "Filter rows by the focused column (==, !=, >, <, ~regex, or contains)",
+    "id": "filter.field",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "filter.mode",
+    "description": "Cycle the filter match mode: substring, fuzzy, regex",
+    "id": "filter.mode",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "jq.open",
+    "description": "Open the jq bar with the pipeline's jq (live, cancellable preview)",
+    "id": "jq.open",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "yank.jq",
+    "description": "Copy the jq command for the pipeline",
+    "id": "yank.jq",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "yank.path",
+    "description": "Copy the focused path",
+    "id": "yank.path",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "yank.value",
+    "description": "Copy the focused value as JSON",
+    "id": "yank.value",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "history.undo",
+    "description": "Undo the last pipeline step or edit",
+    "id": "history.undo",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "history.redo",
+    "description": "Redo",
+    "id": "history.redo",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "edit.toggle",
+    "description": "Toggle edit mode (files open read-only)",
+    "id": "edit.toggle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "file.save",
+    "description": "Save the buffer (asks for a path when it has none)",
+    "id": "file.save",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "file.saveas",
+    "description": "Save or export: pick pretty, minified, JSONL, CSV or TSV (a table saves as shown), then a folder and name",
+    "id": "file.saveas",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "file.open",
+    "description": "Open a file into a new buffer",
+    "id": "file.open",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.new",
+    "description": "New scratch buffer",
+    "id": "buffer.new",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.next",
+    "description": "Next buffer",
+    "id": "buffer.next",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.prev",
+    "description": "Previous buffer",
+    "id": "buffer.prev",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.alt",
+    "description": "Alternate buffer",
+    "id": "buffer.alt",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.pick",
+    "description": "Pick a buffer",
+    "id": "buffer.pick",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.paste",
+    "description": "Open the clipboard text as a new buffer (documents in it are listed)",
+    "id": "buffer.paste",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "viewer.paste",
+    "description": "Alias of buffer.paste (the v1 name, kept for one release)",
+    "id": "viewer.paste",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "document.next",
+    "description": "Next document in the Documents list (moves Structure and the data view)",
+    "id": "document.next",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "document.prev",
+    "description": "Previous document in the Documents list",
+    "id": "document.prev",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "document.show",
+    "description": "Select a document by its index",
+    "id": "document.show",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "the document's index in the Documents list",
+        "name": "index",
+        "required": true,
+        "type": "int"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "document.open",
+    "description": "Open the selected document, or the JSON/Markdown string under the cursor, as a new buffer",
+    "id": "document.open",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "the document's index (default: the selected one)",
+        "name": "document",
+        "type": "int"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "buffer.open-document",
+    "description": "Open a document as a new buffer (same as document.open)",
+    "id": "buffer.open-document",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "the document's index (default: the selected one)",
+        "name": "document",
+        "type": "int"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "document.yank-source",
+    "description": "Copy the selected document's original text",
+    "id": "document.yank-source",
+    "kind": "verb",
+    "params": [
+      {
+        "description": "the document's index (default: the selected one)",
+        "name": "document",
+        "type": "int"
+      }
+    ],
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "documents.toggle",
+    "description": "Show or hide the Documents pane (documents.pane stays the default)",
+    "id": "documents.toggle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "window.split",
+    "description": "Split: a second window side by side",
+    "id": "window.split",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "window.next",
+    "description": "Next window",
+    "id": "window.next",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "window.close",
+    "description": "Close the window",
+    "id": "window.close",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "window.only",
+    "description": "Close the other window",
+    "id": "window.only",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.format",
+    "description": "Raw view: pretty, minified, as typed",
+    "id": "raw.format",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.scope",
+    "description": "Raw view: whole document or focused subtree",
+    "id": "raw.scope",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.fold.toggle",
+    "description": "Raw view: toggle fold on enclosing JSON block",
+    "id": "raw.fold.toggle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.fold.close",
+    "description": "Raw view: fold enclosing JSON block",
+    "id": "raw.fold.close",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.fold.open",
+    "description": "Raw view: unfold enclosing JSON block",
+    "id": "raw.fold.open",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.fold.all",
+    "description": "Raw view: fold all nested JSON blocks",
+    "id": "raw.fold.all",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "raw.fold.none",
+    "description": "Raw view: unfold all JSON blocks",
+    "id": "raw.fold.none",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "nested.visual",
+    "description": "Nested view: start or stop selecting rows",
+    "id": "nested.visual",
+    "kind": "verb",
+    "scope": "nested",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "palette.open",
+    "description": "Commands (also :w :q :bn :bp :b :e PATH :enew :vs)",
+    "id": "palette.open",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "help.open",
+    "description": "Keys active here",
+    "id": "help.open",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "theme.cycle",
+    "description": "Next theme preset",
+    "id": "theme.cycle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "density.cycle",
+    "description": "Next density: compact, balanced, spacious",
+    "id": "density.cycle",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "app.close",
+    "description": "Quit (asks again with unsaved edits)",
+    "id": "app.close",
+    "kind": "verb",
+    "tags": [
+      "user"
+    ]
+  },
+  {
+    "atom": "editor.key",
+    "description": "editor.key",
+    "id": "editor.key",
+    "kind": "verb"
+  },
+  {
+    "atom": "prompt.key",
+    "description": "prompt.key",
+    "id": "prompt.key",
+    "kind": "verb"
+  },
+  {
+    "atom": "prompt.accept",
+    "description": "prompt.accept",
+    "id": "prompt.accept",
+    "kind": "verb"
+  },
+  {
+    "atom": "prompt.cancel",
+    "description": "prompt.cancel",
+    "id": "prompt.cancel",
+    "kind": "verb"
+  },
+  {
+    "atom": "jq.chip",
+    "description": "jq.chip",
+    "id": "jq.chip",
+    "kind": "verb"
+  },
+  {
+    "atom": "jq.builder",
+    "description": "jq.builder",
+    "id": "jq.builder",
+    "kind": "verb"
+  },
+  {
+    "atom": "jq.result",
+    "description": "jq.result",
+    "id": "jq.result",
+    "kind": "verb"
+  },
+  {
+    "atom": "clipboard.done",
+    "description": "clipboard.done",
+    "id": "clipboard.done",
+    "kind": "verb"
+  },
+  {
+    "atom": "pick.insert",
+    "description": "pick.insert",
+    "id": "pick.insert",
+    "kind": "verb"
+  },
+  {
+    "atom": "pick.backspace",
+    "description": "pick.backspace",
+    "id": "pick.backspace",
+    "kind": "verb"
+  },
+  {
+    "atom": "pick.close",
+    "description": "pick.close",
+    "id": "pick.close",
+    "kind": "verb"
+  },
+  {
+    "atom": "picker.confirm",
+    "description": "picker.confirm",
+    "id": "picker.confirm",
+    "kind": "verb"
+  },
+  {
+    "atom": "picker.mode.cycle",
+    "description": "picker.mode.cycle",
+    "id": "picker.mode.cycle",
+    "kind": "verb"
+  },
+  {
+    "atom": "files.insert",
+    "description": "files.insert",
+    "id": "files.insert",
+    "kind": "verb"
+  },
+  {
+    "atom": "files.backspace",
+    "description": "files.backspace",
+    "id": "files.backspace",
+    "kind": "verb"
+  },
+  {
+    "atom": "files.close",
+    "description": "files.close",
+    "id": "files.close",
+    "kind": "verb"
+  },
+  {
+    "atom": "pathpicker.open",
+    "description": "pathpicker.open",
+    "id": "pathpicker.open",
+    "kind": "verb"
+  },
+  {
+    "atom": "pathpicker.parent",
+    "description": "pathpicker.parent",
+    "id": "pathpicker.parent",
+    "kind": "verb"
+  },
+  {
+    "atom": "pathpicker.hidden.toggle",
+    "description": "pathpicker.hidden.toggle",
+    "id": "pathpicker.hidden.toggle",
+    "kind": "verb"
+  },
+  {
+    "atom": "pathpicker.select.current",
+    "description": "pathpicker.select.current",
+    "id": "pathpicker.select.current",
+    "kind": "verb"
+  },
+  {
+    "atom": "pathpicker.mode.cycle",
+    "description": "pathpicker.mode.cycle",
+    "id": "pathpicker.mode.cycle",
+    "kind": "verb"
+  },
+  {
+    "atom": "help.close",
+    "description": "help.close",
+    "id": "help.close",
+    "kind": "verb"
+  },
+  {
+    "atom": "filter.start",
+    "description": "filter.start",
+    "id": "filter.start",
+    "kind": "verb"
+  },
+  {
+    "atom": "filter.clear",
+    "description": "filter.clear",
+    "id": "filter.clear",
+    "kind": "verb"
+  },
+  {
+    "atom": "help.filter.insert",
+    "description": "help.filter.insert",
+    "id": "help.filter.insert",
+    "kind": "verb"
+  },
+  {
+    "atom": "help.filter.backspace",
+    "description": "help.filter.backspace",
+    "id": "help.filter.backspace",
+    "kind": "verb"
+  },
+  {
+    "atom": "help.filter.accept",
+    "description": "help.filter.accept",
+    "id": "help.filter.accept",
+    "kind": "verb"
+  },
+  {
+    "atom": "help.filter.cancel",
+    "description": "help.filter.cancel",
+    "id": "help.filter.cancel",
+    "kind": "verb"
+  },
+  {
+    "atom": "file.write",
+    "description": "file.write",
+    "id": "file.write",
+    "kind": "verb"
+  },
+  {
+    "atom": "file.load",
+    "description": "file.load",
+    "id": "file.load",
+    "kind": "verb"
+  },
+  {
+    "atom": "buffer.switch",
+    "description": "buffer.switch",
+    "id": "buffer.switch",
+    "kind": "verb"
+  },
+  {
+    "atom": "app.quit",
+    "description": "app.quit",
+    "id": "app.quit",
+    "kind": "verb"
+  },
+  {
+    "atom": "recipe.load",
+    "description": "recipe.load",
+    "id": "recipe.load",
+    "kind": "verb"
+  },
+  {
+    "atom": "reader.set",
+    "description": "reader.set",
+    "id": "reader.set",
+    "kind": "verb"
+  },
+  {
+    "atom": "input.line.start",
+    "description": "Move cursor to the start of the line",
+    "id": "input.line.start",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.line.end",
+    "description": "Move cursor to the end of the line",
+    "id": "input.line.end",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.char.left",
+    "description": "Move cursor back one character",
+    "id": "input.char.left",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.char.right",
+    "description": "Move cursor forward one character",
+    "id": "input.char.right",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.word.left",
+    "description": "Move cursor back one word",
+    "id": "input.word.left",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.word.right",
+    "description": "Move cursor forward one word",
+    "id": "input.word.right",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.backspace",
+    "description": "Delete the character before the cursor",
+    "id": "input.backspace",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.delete.char",
+    "description": "Delete the character under the cursor",
+    "id": "input.delete.char",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.kill.word.back",
+    "description": "Delete the word before the cursor into the kill ring",
+    "id": "input.kill.word.back",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.kill.word.forward",
+    "description": "Delete the word after the cursor into the kill ring",
+    "id": "input.kill.word.forward",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.kill.line.back",
+    "description": "Delete from the cursor to the start of the line",
+    "id": "input.kill.line.back",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.kill.line.forward",
+    "description": "Delete from the cursor to the end of the line",
+    "id": "input.kill.line.forward",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.transpose",
+    "description": "Transpose the two characters before the cursor",
+    "id": "input.transpose",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "atom": "input.yank.kill",
+    "description": "Insert the last killed text at the cursor",
+    "id": "input.yank.kill",
+    "kind": "verb",
+    "tags": [
+      "input",
+      "readline"
+    ]
+  },
+  {
+    "kind": "verb",
+    "id": "property.edit",
+    "atom": "property.edit",
+    "description": "Edit any property",
+    "tags": [
+      "user"
+    ],
+    "params": [
+      {
+        "name": "property",
+        "type": "string",
+        "required": true
+      }
+    ]
+  },
+  {
+    "kind": "verb",
+    "id": "settings.open",
+    "atom": "settings.open",
+    "description": "Open Settings",
+    "tags": [
+      "user"
+    ],
+    "params": [],
+    "meta": {
+      "aliases": [
+        "setting open",
+        "settings edit"
+      ]
+    }
+  },
+  {
+    "kind": "verb",
+    "id": "motion.left",
+    "atom": "motion.left",
+    "description": "Move left or return to a trail ancestor",
+    "params": [
+      {
+        "name": "path",
+        "type": "path",
+        "description": "Return to this trail ancestor"
+      }
+    ]
+  }
+]

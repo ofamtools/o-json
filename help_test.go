@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"ofam.dev/ochazuke/config"
+	"ofam.dev/ochazuke/widgets/bindings"
 	"ofam.dev/ochazuke/widgets/pathpicker"
 )
 
@@ -18,25 +19,29 @@ func TestHelpWindowMoves(t *testing.T) {
 	a := newApp(Config{FS: pathpicker.OSFS{}, Cwd: t.TempDir()}, b)
 	d := newDriver(a.shell(), 120, 30)
 	d.keys("?")
-	m, _ := modalData(d.sh.State, modalHelp).(*helpModal)
-	if m == nil || !strings.Contains(d.frame(), "view.table") || !strings.Contains(d.frame(), "esc close help · / filter · j move down") {
+	m, _ := modalData(d.sh.State, modalHelp).(*bindings.Help)
+	if m == nil || !strings.Contains(d.frame(), "esc close help · / filter · j move down") {
 		t.Fatalf("? did not open help with its footer:\n%s", d.frame())
 	}
-	last := m.t.FilteredCount() - 1
+	if _, ok := m.Find(func(entry bindings.HelpEntry) bool { return entry.Verb() == "view.table" }); !ok {
+		t.Fatal("table view command is missing from help")
+	}
+	first, _ := m.Tree.Focused()
+	last := len(m.Tree.Flatten()) - 1
 	for _, step := range []struct {
-		keys    []string
-		sel     int
-		visible bool // the first row, view.table, is drawn
+		keys []string
+		sel  int
 	}{
-		{[]string{"j", "j"}, 2, true},
-		{[]string{"G"}, last, false},
-		{[]string{"g", "g"}, 0, true},
-		{[]string{"ctrl+d"}, a.helpRows() / 2, true},
-		{[]string{"ctrl+u"}, 0, true},
+		{[]string{"j", "j"}, first.Index + 2},
+		{[]string{"G"}, last},
+		{[]string{"g", "g"}, 0},
+		{[]string{"ctrl+d"}, a.helpRows() / 2},
+		{[]string{"ctrl+u"}, 0},
 	} {
 		d.keys(step.keys...)
-		if drawn := strings.Contains(d.frame(), "view.table"); m.t.SelectedIdx != step.sel || drawn != step.visible {
-			t.Fatalf("%v: selected %d, want %d; view.table drawn %v, want %v\n%s", step.keys, m.t.SelectedIdx, step.sel, drawn, step.visible, d.frame())
+		row, ok := m.Tree.Focused()
+		if !ok || row.Index != step.sel {
+			t.Fatalf("%v: selected %d, want %d\n%s", step.keys, row.Index, step.sel, d.frame())
 		}
 	}
 	d.keys("/")
@@ -59,7 +64,7 @@ func TestHelpHintsOff(t *testing.T) {
 	}
 	d := newDriver(newApp(Config{FS: pathpicker.OSFS{}, Cwd: t.TempDir(), Settings: set}, b).shell(), 120, 30)
 	d.keys("?")
-	if f := d.frame(); !strings.Contains(f, "view.table") || strings.Contains(f, "esc close help") {
+	if f := d.frame(); !strings.Contains(f, "Help · keys active where you were") || strings.Contains(f, "esc close help") {
 		t.Fatalf("help.hints false:\n%s", f)
 	}
 }

@@ -1,0 +1,14 @@
+[
+  {"kind":"property","id":"kind","name":"kind","title":"Kind","type":"string"},
+  {"kind":"property","id":"id","name":"id","title":"ID","type":"string"},
+  {"kind":"property","id":"title","name":"title","title":"Title","type":"string"},
+  {"kind":"property","id":"description","name":"description","title":"Description","type":"string"},
+  {"kind":"property","id":"createdAt","name":"createdAt","title":"Created at","type":"string"},
+  {"kind":"property","id":"updatedAt","name":"updatedAt","title":"Updated at","type":"string"},
+  {"kind":"property","id":"starStatus","name":"starStatus","title":"Star","type":"enum","options":["unstarred","starred"]},
+  {"kind":"property","id":"pinStatus","name":"pinStatus","title":"Pin","type":"enum","options":["unpinned","pinned"]},
+  {"kind":"property","id":"markStatus","name":"markStatus","title":"Mark","type":"enum","options":["unmarked","marked"]},
+  {"kind":"property","id":"archiveStatus","name":"archiveStatus","title":"Archive","type":"enum","options":["active","archived"]},
+  {"kind":"property","id":"snoozedUntil","name":"snoozedUntil","title":"Snoozed until","type":"string"},
+  {"kind":"property","id":"setting.value","scope":"setting","name":"value","labelFrom":"title","typeFrom":"type","optionsFrom":"options"}
+]

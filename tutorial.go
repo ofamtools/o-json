@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
+	"ofam.dev/o-json/subsystems/documents"
+	"ofam.dev/o-json/subsystems/workspace"
 	"ofam.dev/ochazuke/tutorial"
 	"ofam.dev/ochazuke/widgets/pathpicker"
 	"ofam.dev/oden"
@@ -218,17 +219,6 @@ func runTutorialSpec(spec tutorial.Spec, baseDir string) (tutorial.Result, error
 	return tutorial.Run(spec, td, defaultBindings())
 }
 
-func findVHSBinary() (string, error) {
-	if p, err := exec.LookPath("vhs"); err == nil {
-		return p, nil
-	}
-	const brewVHS = "/opt/homebrew/bin/vhs"
-	if info, err := os.Stat(brewVHS); err == nil && !info.IsDir() {
-		return brewVHS, nil
-	}
-	return "", errors.New("vhs binary not found on PATH or at /opt/homebrew/bin/vhs")
-}
-
 // buildTutorial loads specPath, runs it headlessly, writes the HTML/tape/SRT/JSON
 // bundle into outDir, and optionally renders the MP4 video via VHS.
 func buildTutorial(ctx context.Context, specPath, outDir string, runVHS bool, stdout, stderr io.Writer) (tutorial.BundlePaths, string, error) {
@@ -273,10 +263,6 @@ func buildTutorial(ctx context.Context, specPath, outDir string, runVHS bool, st
 
 	var videoPath string
 	if runVHS {
-		vhsBin, err := findVHSBinary()
-		if err != nil {
-			return paths, "", err
-		}
 		absTape, err := filepath.Abs(paths.Tape)
 		if err != nil {
 			return paths, "", err
@@ -296,25 +282,14 @@ func buildTutorial(ctx context.Context, specPath, outDir string, runVHS bool, st
 			}
 		}
 
-		// Isolate XDG_CONFIG_HOME so user overrides do not alter deterministic VHS capture.
-		cleanCfg, err := os.MkdirTemp("", "o-json-tut-cfg-")
-		if err != nil {
-			return paths, "", err
-		}
-		defer os.RemoveAll(cleanCfg)
-
-		cmd := exec.CommandContext(ctx, vhsBin, absTape, "-o", videoPath)
-		cmd.Dir = vhsDir
-		cmd.Stdout = stdout
-		cmd.Stderr = stderr
-		cmd.Env = append(os.Environ(), "XDG_CONFIG_HOME="+cleanCfg)
-		if err := cmd.Run(); err != nil {
+		capture := workspace.Capture{Tape: absTape, Video: videoPath, Dir: vhsDir, Stdout: stdout, Stderr: stderr}
+		if err := hostWorkspace.Start(ctx, workspace.Launch{Capture: &capture}); err != nil {
 			return paths, "", fmt.Errorf("vhs render %s: %w", absTape, err)
 		}
 
 		// Re-render index.html embedding the generated video file.
 		opts.HTML.VideoPath = videoName
-		if err := os.WriteFile(paths.HTML, []byte(tutorial.RenderHTML(res, opts.HTML)), 0o644); err != nil {
+		if err := documents.WriteFile(ctx, paths.HTML, []byte(tutorial.RenderHTML(res, opts.HTML))); err != nil {
 			return paths, videoPath, fmt.Errorf("update %s with video link: %w", paths.HTML, err)
 		}
 	}

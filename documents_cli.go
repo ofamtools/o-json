@@ -11,54 +11,8 @@ import (
 	"text/tabwriter"
 )
 
-// NestedScanner is the ScanOptions.Nested func built from NestedDocuments:
-// it lists the JSON and Markdown held in the strings of a top-level document,
-// recursing into JSON found inside Markdown (EmbeddedOptions.Scan is wired to
-// ScanDocuments). Nested JSON carries its parsed value, nested Markdown its
-// text. Start and End are byte offsets in the containing string's text, with
-// Line and Col locating Start; blocks found inside Markdown have their real
-// offsets in that text. Lane E (the TUI list) reuses it.
-func NestedScanner(eo EmbeddedOptions) func(parent Document, opts ScanOptions) []Document {
-	return func(parent Document, _ ScanOptions) []Document {
-		// The embedded scan runs once per Markdown string; keep its spans so
-		// the blocks NestedDocuments reports can be given theirs, in order.
-		found := map[string][]Document{}
-		eo.Scan = func(text string) []any {
-			docs, _ := ScanDocuments(text, ScanOptions{Extract: ExtractAlways})
-			var vals []any
-			for _, d := range docs {
-				if d.Parent < 0 {
-					found[text] = append(found[text], d)
-					vals = append(vals, d.Value)
-				}
-			}
-			return vals
-		}
-		nested := NestedDocuments(parent.Value, eo)
-		next := map[int]int{} // blocks of each Markdown parent already placed
-		out := make([]Document, 0, len(nested))
-		for _, n := range nested {
-			d := Document{Parent: n.Parent, Origin: OriginNested, Kind: n.Kind, Value: n.Value}
-			if n.Kind == EmbeddedMarkdown {
-				d.Value = n.Text
-			}
-			if len(n.Path) > 0 {
-				d.Path = n.Path.String()
-			}
-			d.Start, d.End, d.Line, d.Col = 0, len(n.Text), 1, 1
-			if n.Path == nil && n.Parent >= 0 {
-				// a block found inside the Markdown string of its parent
-				pt := nested[n.Parent].Text
-				if blocks := found[pt]; next[n.Parent] < len(blocks) {
-					b := blocks[next[n.Parent]]
-					d.Start, d.End, d.Line, d.Col, d.Fence = b.Start, b.End, b.Line, b.Col, b.Fence
-					next[n.Parent]++
-				}
-			}
-			out = append(out, d)
-		}
-		return out
-	}
+func NestedScanner(options EmbeddedOptions) func(Document, ScanOptions) []Document {
+	return legacyNestedScanner(options)
 }
 
 // docRecord is one document in the documents subcommand's json and jsonl

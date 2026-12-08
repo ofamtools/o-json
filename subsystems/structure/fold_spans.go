@@ -88,7 +88,11 @@ func scanSpans(raw string, source values.Ref) FoldSpans {
 	for offset := 0; offset < len(raw); offset++ {
 		scanner.read(raw[offset], offset)
 	}
-	return FoldSpans{items: scanner.folds}
+	return scanner.spans()
+}
+
+func (s *foldScanner) spans() FoldSpans {
+	return FoldSpans{items: s.folds}
 }
 
 func (s *foldScanner) read(ch byte, offset int) {

@@ -40,32 +40,21 @@ func winIndex(id string) int {
 	return i
 }
 
-// paneScope is the binding scope of a pane node, read from the node itself
-// (its Scope in the last laid-out view tree), "" when no such pane is shown.
-// Any Focusable node with a Scope and paneFacts is a pane (the prompt and
-// modals are not), so a new pane needs no line here.
-func (a *App) paneScope(id string) string { return a.scopes[id] }
-
-// relayout records the scope of every focusable node of the current view
-// tree. sync runs it after each handler, so focus checks see the panes the
-// next frame draws. While the tree is being built, paneScope answers from
-// the previous layout.
-func (a *App) relayout() {
-	scopes := map[string]string{}
-	var walk func(n *ui.ViewNode)
-	walk = func(n *ui.ViewNode) {
-		if _, pane := n.Facts["pane"]; pane && n.Focusable && n.ID != "" && n.Scope != "" {
-			scopes[n.ID] = n.Scope
+// paneScope reports the widget scope of a region currently assigned on the page.
+func (a *App) paneScope(id string) string {
+	switch id {
+	case nodeTree:
+		return scopeTree
+	case nodeDocs:
+		if a.docsShown() {
+			return scopeDocs
 		}
-		for i := range n.Children {
-			walk(&n.Children[i])
+	default:
+		if i := winIndex(id); i >= 0 && i < len(a.wins) {
+			return viewScopes[a.wins[i].view]
 		}
 	}
-	a.layoutOnly = true
-	root := a.view(core.State{Width: a.w, Height: a.h})
-	a.layoutOnly = false
-	walk(&root)
-	a.scopes = scopes
+	return ""
 }
 
 // focusScope is the binding scope of the focused pane.
@@ -76,13 +65,14 @@ func (a *App) setFocus(id string) {
 	a.focusID = id
 	if i := winIndex(id); i >= 0 && i < len(a.wins) {
 		a.win = i
+		a.ring.Switch(a.active().buf)
 	}
 }
 
 // adoptFocus takes a focus the frame got outside o-json's handlers (a mouse
 // press, a focus.* command) before a handler runs.
 func (a *App) adoptFocus(s core.State) {
-	if id := s.Pages[pageID].FocusID; id != a.focusID && a.paneScope(id) != "" {
+	if id := s.ActiveFrame().FocusID; s.ActivePage == pageID && len(s.Modals) == 0 && id != a.focusID && a.paneScope(id) != "" {
 		a.setFocus(id)
 	}
 }
@@ -98,16 +88,9 @@ func (a *App) settleFocus() {
 
 // focusBuiltin runs one of ochazuke's focus commands on the page frame.
 func (a *App) focusBuiltin(s core.State, c core.Command) (core.State, []core.Effect) {
-	t := s
-	t.Modals, t.Pages, t.ActivePage = nil, maps.Clone(s.Pages), pageID
-	f := t.Pages[pageID]
-	f.FocusID = a.focusID
-	t.Pages[pageID] = f
-	r := focusEngine.Step(t, nil, core.CommandEvent{Command: c})
-	if id := r.State.Pages[pageID].FocusID; a.paneScope(id) != "" {
-		a.setFocus(id)
-	}
-	return s, nil
+	r := focusEngine.Step(s, nil, core.CommandEvent{Command: c})
+	a.adoptFocus(r.State)
+	return r.State, nil
 }
 
 // paneToggle (pane.toggle {delta}) moves the focus delta panes along the
@@ -186,17 +169,6 @@ func (a *App) scopeHint(scope string) hfn {
 		a.info(fmt.Sprintf("%s works in the %s pane: focus it first", c.ID, scope))
 		return s, nil
 	}
-}
-
-// cmdScopes maps each user command to the scope column of its cmdTable row.
-func cmdScopes() map[string]string {
-	out := map[string]string{}
-	for _, c := range cmdTable {
-		if c[4] != "" {
-			out[c[0]] = c[4]
-		}
-	}
-	return out
 }
 
 // intArg reads an integer argument given as a Go int, a JSON number or a

@@ -1,9 +1,7 @@
 package main
 
 import (
-	"context"
 	"fmt"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -27,6 +25,7 @@ func (a *App) selectDoc(src *Buffer, i int) {
 	for p := src.Docs[i].Parent; p >= 0; p = src.Docs[p].Parent {
 		delete(a.docs.closed[src.ID], p)
 	}
+	a.revealDocument(src)
 	if a.docs.set.scope == "buffer" {
 		a.openDoc(src, i)
 		return
@@ -239,19 +238,7 @@ func (a *App) documentYankSource(s core.State, c core.Command) (core.State, []co
 		a.fail("the document's text is not available")
 		return s, nil
 	}
-	return s, a.yankText(text, fmt.Sprintf("source of document %d", i+1))
-}
-
-// yankText puts text in the register and copies it to the clipboard.
-func (a *App) yankText(text, what string) []core.Effect {
-	a.register = text
-	if a.copy == nil {
-		a.info("yanked the " + what + " to the register (no clipboard tool): " + clipText(singleLine(text), 60))
-		return nil
-	}
-	a.info("yanked the " + what + ": " + clipText(singleLine(text), 60))
-	cp := a.copy
-	return []core.Effect{core.AsyncEffect{Slot: "clipboard", Command: "clipboard.done", Run: func(context.Context) (any, error) { return nil, cp(text) }}}
+	return s, a.copyText(text, fmt.Sprintf("source of document %d", i+1))
 }
 
 // documentsToggle (documents.toggle) shows or hides the pane for the session;
@@ -300,54 +287,4 @@ func (a *App) bufferPaste(s core.State, c core.Command) (core.State, []core.Effe
 		a.note(msg + " · " + plural(topDocs(nb.Docs), "document"))
 	}
 	return s, nil
-}
-
-// saveExtracted saves a buffer whose documents were found in text to the
-// file it was read from, as documents.save says: new refuses (the caller
-// asks for a new path, so the original text is never replaced by JSON);
-// splice writes each document's current value back into its span.
-func (b *Buffer) saveExtracted(path string) error {
-	if b.DocSave != "splice" {
-		return fmt.Errorf("%w: %s holds text around its JSON; documents.save is new, so it saves as a new JSON file", ErrNoPath, filepath.Base(path))
-	}
-	v, err := b.Preview()
-	if err != nil {
-		return err
-	}
-	var tops []Document
-	for _, d := range b.Docs {
-		if d.Parent < 0 {
-			tops = append(tops, d)
-		}
-	}
-	vals := []any{v}
-	if len(tops) > 1 {
-		arr, ok := v.([]any)
-		if !ok || len(arr) != len(tops) {
-			return fmt.Errorf("splice needs one value per document (%d); the pipeline changed their number: save as a new file with W", len(tops))
-		}
-		vals = arr
-	}
-	text := b.RawText
-	for k := len(tops) - 1; k >= 0; k-- {
-		d := tops[k]
-		if d.Start < 0 || d.End > len(text) || d.Start > d.End {
-			return fmt.Errorf("document %d: its span is out of the text", d.Index+1)
-		}
-		out, err := FormatJSON(vals[k], strings.Contains(text[d.Start:d.End], "\n"))
-		if err != nil {
-			return err
-		}
-		text = text[:d.Start] + strings.TrimRight(string(out), "\n") + text[d.End:]
-	}
-	if err := atomicWrite(path, []byte(text)); err != nil {
-		return err
-	}
-	b.Path, b.origin, b.Name, b.saved = path, path, filepath.Base(path), text
-	b.BreakUndo()
-	b.SetRaw(text) // one undo step back to the text and pipeline before the save
-	b.Pipeline = nil
-	b.BreakUndo()
-	b.Dirty = false
-	return nil
 }

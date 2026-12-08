@@ -1,0 +1,80 @@
+[
+  {
+    "kind": "cli",
+    "id": "structure",
+    "title": "inspect merged JSON schema structure",
+    "usage": "FILE|-|--clipboard [--from FMT] [--format text|json]",
+    "help": "o-json structure FILE|-|--clipboard [--from FMT] [--format text|json]",
+    "action": "cli.structure"
+  },
+  {
+    "kind": "cli",
+    "id": "flatten",
+    "title": "flatten nested JSON into tabular rows or jq",
+    "usage": "FILE|-|--clipboard [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]",
+    "help": "o-json flatten FILE|-|--clipboard [--from FMT] [--select PATH,PATH] [--field PATH]... [--grain PATH] [--inner] [--cross] [--format csv|json|table|tsv|jsonl] [--jq]",
+    "action": "cli.flatten"
+  },
+  {
+    "kind": "cli",
+    "id": "query",
+    "title": "run a jq expression against JSON input",
+    "usage": "FILE|-|--clipboard [--from FMT] [--compact] [--] EXPR",
+    "help": "o-json query FILE|-|--clipboard [--from FMT] [--compact] [--] EXPR",
+    "action": "cli.query"
+  },
+  {
+    "kind": "cli",
+    "id": "convert",
+    "title": "convert between json, jsonl, jsonc, yaml, toml, csv, tsv and md",
+    "usage": "FILE|-|--clipboard [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]",
+    "help": "o-json convert FILE|-|--clipboard [--from FMT] [--to FMT] [--compact|--pretty] [--timeline]",
+    "action": "cli.convert"
+  },
+  {
+    "kind": "cli",
+    "id": "run",
+    "title": "replay a saved JSON transform recipe deterministically",
+    "usage": "FILE|-|--clipboard --recipe PATH [--from FMT] [--to FMT] [--compact]",
+    "help": "o-json run FILE|-|--clipboard --recipe PATH [--from FMT] [--to FMT] [--compact]",
+    "action": "cli.run"
+  },
+  {
+    "kind": "cli",
+    "id": "reader",
+    "title": "list installed declarative readers",
+    "usage": "list [--format text|json] [--config DIR]",
+    "help": "o-json reader list [--format text|json] [--config DIR]",
+    "action": "cli.reader"
+  },
+  {
+    "kind": "cli",
+    "id": "documents",
+    "title": "list the JSON documents found in a file, text or the clipboard, with nested JSON and Markdown",
+    "usage": "FILE|-|--clipboard [--from FMT] [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]",
+    "help": "o-json documents FILE|-|--clipboard [--from FMT] [--nested=false] [--format text|json|jsonl] [--values] [--extract auto|always|off]",
+    "action": "cli.documents"
+  },
+  {
+    "kind": "cli",
+    "id": "timeline",
+    "title": "project and filter records through a declarative reader",
+    "usage": "FILE|-|--clipboard [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json]",
+    "help": "o-json timeline FILE|-|--clipboard [--reader ai-session] [--from FMT] [--hide-thinking] [--hide-tools] [--tools PATTERN] [--export text|md|jsonl|json] [--config DIR]",
+    "action": "cli.timeline"
+  },
+  {
+    "kind": "cli",
+    "id": "tutorial",
+    "title": "build deterministic interactive tutorials (HTML, VHS tape, SRT, MP4)",
+    "action": "cli.tutorial"
+  },
+  {
+    "kind": "cli",
+    "id": "capabilities",
+    "title": "print application capabilities (--json for JSON)",
+    "usage": "[--json|--format json|table]",
+    "audience": "machine",
+    "action": "cli.capabilities"
+  }
+]

@@ -1,0 +1,116 @@
+[
+  {
+    "kind": "page",
+    "id": "main",
+    "title": "Workspace",
+    "mode": "normal",
+    "placement": "region",
+    "view": {
+      "id": "main.body",
+      "kind": "panel",
+      "scope": "page",
+      "title": "Workspace"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "__settings",
+    "title": "Settings",
+    "mode": "settings",
+    "placement": "region",
+    "view": {
+      "id": "__settings.body",
+      "kind": "vstack",
+      "scope": "settings",
+      "title": "Settings"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "help",
+    "title": "Help · keys active where you were",
+    "mode": "help",
+    "placement": "overlay",
+    "view": {
+      "id": "help.body",
+      "kind": "vstack",
+      "scope": "help",
+      "title": ""
+    },
+    "overlay": {
+      "widthPct": 85,
+      "heightPct": 85
+    },
+    "refs": [
+      {
+        "kind": "help",
+        "id": "bindings"
+      }
+    ]
+  },
+  {
+    "kind": "page",
+    "id": "file-picker",
+    "title": "Files",
+    "mode": "files",
+    "placement": "overlay",
+    "view": {
+      "id": "file-picker.body",
+      "kind": "vstack",
+      "scope": "files",
+      "title": "Files"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "confirm",
+    "title": "Confirm",
+    "mode": "confirm",
+    "placement": "overlay",
+    "view": {
+      "id": "confirm.body",
+      "kind": "vstack",
+      "scope": "confirm",
+      "title": "Confirm"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "property-edit",
+    "title": "Edit property",
+    "mode": "property-edit",
+    "placement": "overlay",
+    "view": {
+      "id": "property-edit.body",
+      "kind": "vstack",
+      "scope": "property-edit",
+      "title": "Edit property"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "__records",
+    "title": "Records",
+    "mode": "settings",
+    "placement": "region",
+    "view": {
+      "id": "__records.body",
+      "kind": "vstack",
+      "scope": "settings",
+      "title": "Records"
+    }
+  },
+  {
+    "kind": "page",
+    "id": "__record",
+    "title": "Properties",
+    "mode": "settings",
+    "placement": "region",
+    "view": {
+      "id": "__record.body",
+      "kind": "vstack",
+      "scope": "settings",
+      "title": "Properties"
+    }
+  }
+]

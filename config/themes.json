@@ -1,0 +1,160 @@
+[
+  {
+    "kind": "theme",
+    "id": "ochazuke-dark",
+    "aliases": [
+      "dark"
+    ],
+    "default": true,
+    "roles": {
+      "focus": "#f59e0b",
+      "focusBorder": "focus",
+      "focusTitleFg": "focus"
+    },
+    "tones": {
+      "selected.inactive": {
+        "fg": "text",
+        "bg": "surface.focus"
+      },
+      "focus.border": {
+        "fg": "focus",
+        "bold": true
+      },
+      "focus.title": {
+        "fg": "focus",
+        "bold": true,
+        "reverse": true
+      },
+      "focus.indicator": {
+        "fg": "focus"
+      }
+    }
+  },
+  {
+    "kind": "theme",
+    "id": "ochazuke-dark-compact",
+    "aliases": [
+      "dark-compact",
+      "compact"
+    ],
+    "default": false,
+    "roles": {
+      "focus": "#f59e0b",
+      "focusBorder": "focus",
+      "focusTitleFg": "focus"
+    },
+    "tones": {
+      "selected.inactive": {
+        "fg": "text",
+        "bg": "surface.focus"
+      },
+      "focus.border": {
+        "fg": "focus",
+        "bold": true
+      },
+      "focus.title": {
+        "fg": "focus",
+        "bold": true,
+        "reverse": true
+      },
+      "focus.indicator": {
+        "fg": "focus"
+      }
+    }
+  },
+  {
+    "kind": "theme",
+    "id": "ochazuke-dark-spacious",
+    "aliases": [
+      "dark-spacious",
+      "spacious"
+    ],
+    "default": false,
+    "roles": {
+      "focus": "#f59e0b",
+      "focusBorder": "focus",
+      "focusTitleFg": "focus"
+    },
+    "tones": {
+      "selected.inactive": {
+        "fg": "text",
+        "bg": "surface.focus"
+      },
+      "focus.border": {
+        "fg": "focus",
+        "bold": true
+      },
+      "focus.title": {
+        "fg": "focus",
+        "bold": true,
+        "reverse": true
+      },
+      "focus.indicator": {
+        "fg": "focus"
+      }
+    }
+  },
+  {
+    "kind": "theme",
+    "id": "ochazuke-light",
+    "aliases": [
+      "light"
+    ],
+    "default": false,
+    "roles": {
+      "focus": "#f59e0b",
+      "focusBorder": "focus",
+      "focusTitleFg": "focus"
+    },
+    "tones": {
+      "selected.inactive": {
+        "fg": "text",
+        "bg": "surface.focus"
+      },
+      "focus.border": {
+        "fg": "focus",
+        "bold": true
+      },
+      "focus.title": {
+        "fg": "focus",
+        "bold": true,
+        "reverse": true
+      },
+      "focus.indicator": {
+        "fg": "focus"
+      }
+    }
+  },
+  {
+    "kind": "theme",
+    "id": "ochazuke-high-contrast-dark",
+    "aliases": [
+      "high-contrast-dark",
+      "high-contrast"
+    ],
+    "default": false,
+    "roles": {
+      "focus": "#f59e0b",
+      "focusBorder": "focus",
+      "focusTitleFg": "focus"
+    },
+    "tones": {
+      "selected.inactive": {
+        "fg": "text",
+        "bg": "surface.focus"
+      },
+      "focus.border": {
+        "fg": "focus",
+        "bold": true
+      },
+      "focus.title": {
+        "fg": "focus",
+        "bold": true,
+        "reverse": true
+      },
+      "focus.indicator": {
+        "fg": "focus"
+      }
+    }
+  }
+]

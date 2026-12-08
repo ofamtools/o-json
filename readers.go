@@ -2,85 +2,27 @@ package main
 
 import (
 	"bytes"
-	"embed"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
-	"slices"
-	"sort"
 	"strconv"
 	"strings"
+
+	"ofam.dev/o-json/subsystems/readers"
 )
 
-//go:embed readers/*.json
-var builtinReadersFS embed.FS
-
-// Reader is a pure declarative JSON specification for projecting
-// heterogeneous structured records into a unified timeline/reader view.
-type Reader struct {
-	Name          string              `json:"name"`
-	Description   string              `json:"description,omitempty"`
-	DefaultFormat string              `json:"defaultFormat,omitempty"`
-	Adapters      []ReaderAdapter     `json:"adapters"`
-	Toggles       []ReaderToggle      `json:"toggles,omitempty"`
-	Timeline      ReaderTimelineStyle `json:"timeline,omitempty"`
-}
-
-// ReaderAdapter declares how one provider/record shape matches and emits entries.
-type ReaderAdapter struct {
-	Name    string              `json:"name"`
-	Match   []ReaderMatchRule   `json:"match"`
-	Emit    []ReaderEmitRule    `json:"emit,omitempty"`
-	Extract map[string][]string `json:"extract,omitempty"`
-}
-
-// ReaderMatchRule tests a single path condition on a JSON value.
-type ReaderMatchRule struct {
-	Path    string   `json:"path"`
-	Exists  *bool    `json:"exists,omitempty"`
-	IsArray *bool    `json:"isArray,omitempty"`
-	Equals  string   `json:"equals,omitempty"`
-	In      []string `json:"in,omitempty"`
-	Prefix  string   `json:"prefix,omitempty"`
-}
-
-// ReaderEmitRule extracts one canonical entry (or one per element of ForEach).
-type ReaderEmitRule struct {
-	ForEach    string              `json:"forEach,omitempty"`
-	Match      []ReaderMatchRule   `json:"match,omitempty"`
-	RequireAny []string            `json:"requireAny,omitempty"`
-	Extract    map[string][]string `json:"extract"`
-}
-
-// ReaderToggle declares a boolean or regex/substring filter toggle in pure data.
-type ReaderToggle struct {
-	ID         string   `json:"id"`
-	Label      string   `json:"label"`
-	Kind       string   `json:"kind"` // "bool" or "pattern"
-	Default    any      `json:"default,omitempty"`
-	MatchKind  []string `json:"matchKind,omitempty"`
-	MatchField string   `json:"matchField,omitempty"`
-	Key        string   `json:"key,omitempty"`
-}
-
-// ReaderStyleHint describes semantic presentation tokens for a role or entry kind.
-type ReaderStyleHint struct {
-	Icon  string `json:"icon,omitempty"`
-	Label string `json:"label,omitempty"`
-	Tone  string `json:"tone,omitempty"`
-}
-
-// ReaderTimelineStyle maps roles and kinds to presentation hints.
-type ReaderTimelineStyle struct {
-	Roles map[string]ReaderStyleHint `json:"roles,omitempty"`
-	Kinds map[string]ReaderStyleHint `json:"kinds,omitempty"`
-}
+// Reader is the declarative profile loaded by the host catalog.
+type Reader = readers.Definition
+type ReaderAdapter = readers.ReaderAdapter
+type ReaderMatchRule = readers.ReaderMatchRule
+type ReaderEmitRule = readers.ReaderEmitRule
+type ReaderToggle = readers.ReaderToggle
+type ReaderStyleHint = readers.ReaderStyleHint
+type ReaderTimelineStyle = readers.ReaderTimelineStyle
 
 // TimelineEntry is one canonical projected timeline item.
 type TimelineEntry struct {
@@ -98,88 +40,14 @@ type TimelineEntry struct {
 	ToolOutput  string `json:"toolOutput,omitempty"`
 }
 
-// ReaderState holds live toggle values for an active Reader.
-type ReaderState struct {
-	Bools    map[string]bool
-	Patterns map[string]string
-}
+type ReaderState = readers.ReaderState
 
-// DefaultReaderState initializes a ReaderState from a reader's declarative defaults.
-func DefaultReaderState(r Reader) ReaderState {
-	st := ReaderState{Bools: map[string]bool{}, Patterns: map[string]string{}}
-	for _, t := range r.Toggles {
-		switch t.Kind {
-		case "bool":
-			v := true
-			if b, ok := t.Default.(bool); ok {
-				v = b
-			}
-			st.Bools[t.ID] = v
-		case "pattern":
-			s, _ := t.Default.(string)
-			st.Patterns[t.ID] = s
-		}
-	}
-	return st
-}
+func DefaultReaderState(r Reader) ReaderState { return readers.DefaultReaderState(r) }
 
 // LoadReaders loads embedded built-in readers and overlays user-defined
 // JSON readers from ~/.config/o-json/readers/*.json and <cfgDir>/readers/*.json.
 func LoadReaders(cfgDir string) ([]Reader, error) {
-	byName := map[string]Reader{}
-	entries, err := fs.ReadDir(builtinReadersFS, "readers")
-	if err == nil {
-		for _, e := range entries {
-			if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
-				continue
-			}
-			data, err := builtinReadersFS.ReadFile("readers/" + e.Name())
-			if err != nil {
-				return nil, err
-			}
-			var r Reader
-			if err := json.Unmarshal([]byte(StripJSONC(string(data))), &r); err != nil {
-				return nil, fmt.Errorf("embedded reader %s: %w", e.Name(), err)
-			}
-			if r.Name == "" {
-				r.Name = strings.TrimSuffix(e.Name(), ".json")
-			}
-			byName[r.Name] = r
-		}
-	}
-	for _, dir := range userReaderDirs(cfgDir) {
-		files, err := os.ReadDir(dir)
-		if err != nil {
-			continue
-		}
-		for _, f := range files {
-			if f.IsDir() || !strings.HasSuffix(f.Name(), ".json") {
-				continue
-			}
-			data, err := os.ReadFile(filepath.Join(dir, f.Name()))
-			if err != nil {
-				continue
-			}
-			var r Reader
-			if err := json.Unmarshal([]byte(StripJSONC(string(data))), &r); err != nil {
-				return nil, fmt.Errorf("reader %s: %w", filepath.Join(dir, f.Name()), err)
-			}
-			if r.Name == "" {
-				r.Name = strings.TrimSuffix(f.Name(), ".json")
-			}
-			byName[r.Name] = r
-		}
-	}
-	names := make([]string, 0, len(byName))
-	for name := range byName {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	out := make([]Reader, 0, len(names))
-	for _, name := range names {
-		out = append(out, byName[name])
-	}
-	return out, nil
+	return readerCatalogDefinitions(cfgDir)
 }
 
 func userReaderDirs(cfgDir string) []string {
@@ -219,399 +87,54 @@ func FindReader(name, cfgDir string) (Reader, bool, error) {
 	return Reader{}, false, nil
 }
 
-// ProjectTimeline runs reader's declarative adapters and toggles over v.
+// ProjectTimeline runs the active profile against the backing ordered value.
 func ProjectTimeline(v any, reader Reader, state ReaderState) []TimelineEntry {
-	var records []any
-	switch t := v.(type) {
-	case []any:
-		records = t
-	case Object:
-		if msgs, ok := t.Get("messages"); ok {
-			if arr, isArr := msgs.([]any); isArr {
-				records = arr
-			}
-		}
-		if records == nil {
-			records = []any{t}
-		}
-	default:
+	timeline, _ := readers.Project(readers.ReaderInput{Root: operationValue(v), Definition: reader, State: state, EncodeJSON: encodeOperationJSON})
+	return legacyTimeline(timeline)
+}
+
+func legacyTimeline(timeline readers.Timeline) []TimelineEntry {
+	entries := timeline.Entries()
+	if entries == nil {
 		return nil
 	}
-
-	var raw []TimelineEntry
-	toolNamesByCallID := map[string]string{}
-
-	for i, rec := range records {
-		for _, ad := range reader.Adapters {
-			if !matchRules(rec, nil, ad.Match) {
-				continue
-			}
-			emitted := runAdapterEmit(rec, i, ad)
-			raw = append(raw, emitted...)
-			break
-		}
-	}
-
-	// Generic toolCallId -> toolName correlation (e.g. Claude tool_result / Codex function_call_output).
-	for i := range raw {
-		e := &raw[i]
-		if e.Kind == "tool_call" && e.ToolCallID != "" && e.ToolName != "" {
-			toolNamesByCallID[e.ToolCallID] = e.ToolName
-		}
-	}
-	for i := range raw {
-		e := &raw[i]
-		if e.Kind == "tool_result" && e.ToolName == "" && e.ToolCallID != "" {
-			if name, ok := toolNamesByCallID[e.ToolCallID]; ok {
-				e.ToolName = name
-			} else {
-				e.ToolName = e.ToolCallID
-			}
-		}
-		if e.Kind == "tool_result" && e.ToolName == "" {
-			e.ToolName = "tool"
-		}
-	}
-
-	return filterTimeline(raw, reader, state)
-}
-
-func runAdapterEmit(rec any, srcIdx int, ad ReaderAdapter) []TimelineEntry {
-	rules := ad.Emit
-	if len(rules) == 0 && len(ad.Extract) > 0 {
-		rules = []ReaderEmitRule{{Extract: ad.Extract}}
-	}
-	var out []TimelineEntry
-	for i := 0; i < len(rules); {
-		r := rules[i]
-		if r.ForEach == "" {
-			if matchRules(rec, nil, r.Match) {
-				if e, ok := extractEntry(rec, nil, srcIdx, ad.Name, r); ok {
-					out = append(out, e)
-				}
-			}
-			i++
-			continue
-		}
-		// Group consecutive rules with the same ForEach path so block order is preserved.
-		j := i + 1
-		for j < len(rules) && rules[j].ForEach == r.ForEach {
-			j++
-		}
-		group := rules[i:j]
-		if p, err := ParsePath(r.ForEach); err == nil {
-			if target, ok := AtPath(rec, p); ok {
-				if arr, isArr := target.([]any); isArr {
-					for _, elem := range arr {
-						for _, gr := range group {
-							if matchRules(elem, rec, gr.Match) {
-								if e, ok := extractEntry(elem, rec, srcIdx, ad.Name, gr); ok {
-									out = append(out, e)
-								}
-								break
-							}
-						}
-					}
-				}
-			}
-		}
-		i = j
-	}
-	return out
-}
-
-func matchRules(cur, parent any, rules []ReaderMatchRule) bool {
-	for _, r := range rules {
-		val, exists := resolveReaderPath(cur, parent, r.Path)
-		if r.Exists != nil && exists != *r.Exists {
-			return false
-		}
-		if r.IsArray != nil {
-			_, isArr := val.([]any)
-			if isArr != *r.IsArray {
-				return false
-			}
-		}
-		if r.Equals != "" {
-			if !exists || scalarString(val) != r.Equals {
-				return false
-			}
-		}
-		if len(r.In) > 0 {
-			if !exists || !slices.Contains(r.In, scalarString(val)) {
-				return false
-			}
-		}
-		if r.Prefix != "" {
-			if !exists || !strings.HasPrefix(scalarString(val), r.Prefix) {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-func resolveReaderPath(cur, parent any, expr string) (any, bool) {
-	if strings.HasPrefix(expr, "=") {
-		return expr[1:], true
-	}
-	target := cur
-	pathStr := expr
-	if rest, ok := strings.CutPrefix(expr, "$parent."); ok {
-		if parent == nil {
-			return nil, false
-		}
-		target = parent
-		pathStr = rest
-	}
-	p, err := ParsePath(pathStr)
-	if err != nil {
-		return nil, false
-	}
-	return AtPath(target, p)
-}
-
-func extractEntry(cur, parent any, srcIdx int, adapter string, rule ReaderEmitRule) (TimelineEntry, bool) {
-	e := TimelineEntry{SourceIndex: srcIdx, Adapter: adapter}
-	getStr := func(field string) string {
-		for _, expr := range rule.Extract[field] {
-			val, ok := resolveReaderPath(cur, parent, expr)
-			if !ok || isEmptyValue(val) {
-				continue
-			}
-			if s := extractTextValue(val); strings.TrimSpace(s) != "" {
-				return s
-			}
-		}
-		return ""
-	}
-	getAny := func(field string) any {
-		for _, expr := range rule.Extract[field] {
-			val, ok := resolveReaderPath(cur, parent, expr)
-			if !ok || isEmptyValue(val) {
-				continue
-			}
-			return val
-		}
-		return nil
-	}
-
-	e.Role = strings.ToLower(strings.TrimSpace(getStr("role")))
-	e.Kind = strings.ToLower(strings.TrimSpace(getStr("kind")))
-	e.Timestamp = getStr("timestamp")
-	e.Model = getStr("model")
-	e.Text = getStr("text")
-	e.Thinking = getStr("thinking")
-	e.ToolCallID = getStr("toolCallId")
-	e.ToolName = getStr("toolName")
-	e.ToolInput = getAny("toolInput")
-	e.ToolOutput = getStr("toolOutput")
-
-	if len(rule.RequireAny) > 0 {
-		has := false
-		for _, req := range rule.RequireAny {
-			if entryFieldNonEmpty(e, req) {
-				has = true
-				break
-			}
-		}
-		if !has {
-			return TimelineEntry{}, false
-		}
-	}
-	return e, true
-}
-
-func entryFieldNonEmpty(e TimelineEntry, field string) bool {
-	switch field {
-	case "text":
-		return strings.TrimSpace(e.Text) != ""
-	case "thinking":
-		return strings.TrimSpace(e.Thinking) != ""
-	case "toolName":
-		return strings.TrimSpace(e.ToolName) != ""
-	case "toolInput":
-		return !isEmptyValue(e.ToolInput)
-	case "toolOutput":
-		return strings.TrimSpace(e.ToolOutput) != ""
-	case "role":
-		return e.Role != ""
-	case "kind":
-		return e.Kind != ""
-	}
-	return false
-}
-
-func entryFieldValue(e TimelineEntry, field string) string {
-	switch field {
-	case "role":
-		return e.Role
-	case "kind":
-		return e.Kind
-	case "timestamp":
-		return e.Timestamp
-	case "model":
-		return e.Model
-	case "text":
-		return e.Text
-	case "thinking":
-		return e.Thinking
-	case "toolName":
-		return e.ToolName
-	case "toolOutput":
-		return e.ToolOutput
-	case "adapter":
-		return e.Adapter
-	}
-	return ""
-}
-
-func extractTextValue(v any) string {
-	switch t := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return t
-	case json.Number:
-		return t.String()
-	case bool:
-		return strconv.FormatBool(t)
-	case []any:
-		var parts []string
-		for _, elem := range t {
-			switch item := elem.(type) {
-			case string:
-				if strings.TrimSpace(item) != "" {
-					parts = append(parts, item)
-				}
-			case Object:
-				for _, k := range []string{"text", "thinking", "content", "summary"} {
-					if x, ok := item.Get(k); ok {
-						if s := extractTextValue(x); strings.TrimSpace(s) != "" {
-							parts = append(parts, s)
-							break
-						}
-					}
-				}
-			}
-		}
-		if len(parts) > 0 {
-			return strings.Join(parts, "\n")
-		}
-		b, _ := FormatJSON(t, false)
-		return string(b)
-	default:
-		b, _ := FormatJSON(t, false)
-		return string(b)
-	}
-}
-
-func scalarString(v any) string {
-	switch t := v.(type) {
-	case nil:
-		return ""
-	case string:
-		return t
-	case json.Number:
-		return t.String()
-	case bool:
-		return strconv.FormatBool(t)
-	default:
-		return ""
-	}
-}
-
-// filterTimeline applies all declarative toggles in reader against entries.
-func filterTimeline(entries []TimelineEntry, reader Reader, state ReaderState) []TimelineEntry {
-	out := make([]TimelineEntry, 0, len(entries))
-	for _, e := range entries {
-		keep := true
-		for _, tg := range reader.Toggles {
-			if len(tg.MatchKind) > 0 && !slices.Contains(tg.MatchKind, e.Kind) {
-				continue
-			}
-			switch tg.Kind {
-			case "bool":
-				enabled, ok := state.Bools[tg.ID]
-				if !ok {
-					enabled = true
-					if def, isBool := tg.Default.(bool); isBool {
-						enabled = def
-					}
-				}
-				if !enabled {
-					keep = false
-				}
-			case "pattern":
-				pat := strings.TrimSpace(state.Patterns[tg.ID])
-				if pat == "" {
-					continue
-				}
-				target := entryFieldValue(e, tg.MatchField)
-				if !matchPattern(target, pat) {
-					keep = false
-				}
-			}
-			if !keep {
-				break
-			}
-		}
-		if keep {
-			out = append(out, e)
+	out := make([]TimelineEntry, len(entries))
+	for i, entry := range entries {
+		data := entry.Data()
+		out[i] = TimelineEntry{
+			SourceIndex: data.SourceIndex, Adapter: data.Adapter, Role: data.Role, Kind: data.Kind,
+			Timestamp: data.Timestamp, Model: data.Model, Text: data.Text, Thinking: data.Thinking,
+			ToolCallID: data.ToolCallID, ToolName: data.ToolName,
+			ToolInput: operationLegacyValue(data.ToolInput), ToolOutput: data.ToolOutput,
 		}
 	}
 	return out
-}
-
-func matchPattern(s, pat string) bool {
-	if re, err := regexp.Compile("(?i)" + pat); err == nil {
-		return re.MatchString(s)
-	}
-	return strings.Contains(strings.ToLower(s), strings.ToLower(pat))
 }
 
 // TimelineFromValue converts an already-canonical or raw JSON value into TimelineEntries
 // (using ai-session reader as fallback when records are raw logs).
 func TimelineFromValue(v any) []TimelineEntry {
-	if arr, ok := v.([]any); ok && len(arr) > 0 {
-		canonical := true
-		var out []TimelineEntry
-		for i, elem := range arr {
-			o, isObj := elem.(Object)
-			if !isObj {
-				canonical = false
-				break
-			}
-			_, hasRole := o.Get("role")
-			_, hasKind := o.Get("kind")
-			if !hasRole || !hasKind {
-				canonical = false
-				break
-			}
-			e := TimelineEntry{
-				SourceIndex: i,
-				Role:        extractTextValue(cell(o, "role")),
-				Kind:        extractTextValue(cell(o, "kind")),
-				Timestamp:   extractTextValue(cell(o, "timestamp")),
-				Model:       extractTextValue(cell(o, "model")),
-				Text:        extractTextValue(cell(o, "text")),
-				Thinking:    extractTextValue(cell(o, "thinking")),
-				ToolName:    extractTextValue(cell(o, "toolName")),
-				ToolOutput:  extractTextValue(cell(o, "toolOutput")),
-			}
-			if ti, ok := o.Get("toolInput"); ok {
-				e.ToolInput = ti
-			}
-			out = append(out, e)
-		}
-		if canonical {
-			return out
-		}
+	if timeline, ok := readers.Canonical(operationValue(v), encodeOperationJSON); ok {
+		return legacyTimeline(timeline)
 	}
 	if r, ok, _ := FindReader("ai-session", ""); ok {
 		return ProjectTimeline(v, r, DefaultReaderState(r))
 	}
 	return nil
+}
+
+func emptyReaderValue(v any) bool {
+	switch t := v.(type) {
+	case nil:
+		return true
+	case string:
+		return strings.TrimSpace(t) == ""
+	case []any:
+		return len(t) == 0
+	case Object:
+		return len(t) == 0
+	}
+	return false
 }
 
 // TimelineEntriesValue converts timeline entries back into []any of ordered Objects
@@ -642,7 +165,7 @@ func TimelineEntriesValue(entries []TimelineEntry) []any {
 		if e.ToolName != "" {
 			o = append(o, Field{"toolName", e.ToolName})
 		}
-		if !isEmptyValue(e.ToolInput) {
+		if !emptyReaderValue(e.ToolInput) {
 			o = append(o, Field{"toolInput", e.ToolInput})
 		}
 		if e.ToolOutput != "" {
@@ -704,7 +227,7 @@ func ExportMarkdownTimeline(w io.Writer, entries []TimelineEntry, style *ReaderT
 			fmt.Fprintln(w)
 			fmt.Fprintln(w, "</details>")
 		case "tool_call":
-			if !isEmptyValue(e.ToolInput) {
+			if !emptyReaderValue(e.ToolInput) {
 				fmt.Fprintln(w, "```json")
 				if s, ok := e.ToolInput.(string); ok {
 					fmt.Fprintln(w, s)
@@ -758,7 +281,7 @@ func timelineSummaryText(e TimelineEntry) string {
 	case "thinking":
 		return e.Thinking
 	case "tool_call":
-		if !isEmptyValue(e.ToolInput) {
+		if !emptyReaderValue(e.ToolInput) {
 			return valueText(e.ToolInput)
 		}
 		return e.ToolOutput

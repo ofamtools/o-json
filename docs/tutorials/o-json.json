@@ -349,7 +349,7 @@
         {
           "caption": "Open context-aware key help with ? to review active bindings.",
           "command": "help.open",
-          "expect": ["view.table", "shape.hoist", "shape.nest", "shape.transfer"],
+          "expect": ["Help · keys active where you were", "Nested", "nested.visual", "Normal mode"],
           "pauseMs": 1400
         },
         {

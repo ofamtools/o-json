@@ -7,6 +7,7 @@ import (
 	"ofam.dev/ochazuke/config"
 	"ofam.dev/ochazuke/core"
 	"ofam.dev/ochazuke/layout"
+	"ofam.dev/ochazuke/traits"
 	"ofam.dev/ochazuke/ui"
 )
 
@@ -141,12 +142,7 @@ func (ds docSettings) scanOptions() ScanOptions {
 // adoptDocs parses b again with the documents settings (b was read with the
 // zero ScanOptions) and tells Save what documents.save says.
 func (a *App) adoptDocs(b *Buffer) {
-	b.Scan, b.DocSave = a.docs.set.scanOptions(), a.docs.set.save
-	if strings.TrimSpace(b.RawText) == "" {
-		return
-	}
-	b.Value, b.Structure, b.ParseErr, b.JSONL, b.Docs, b.Extracted = nil, nil, nil, false, nil, false
-	b.parse(b.RawText)
+	b.adoptScan(a.docs.set.scanOptions(), a.docs.set.save)
 	if u := a.uis[b.ID]; u != nil {
 		a.touch(b)
 	}
@@ -340,9 +336,8 @@ func docsTitle(b *Buffer) string {
 func (a *App) docsPanel(b *Buffer, rows []docRow, listH int) ui.ViewNode {
 	listH = max(listH, 1)
 	cur := a.selRow(b, rows)
-	off := min(max(a.docs.off[b.ID], cur-listH+1), cur)
-	off = min(max(off, 0), max(len(rows)-listH, 0))
-	a.docs.off[b.ID] = off
+	viewport := a.documentViewport(b, rows, listH)
+	off := viewport.Offset
 	start, end := off, min(off+listH, len(rows))
 	for start > 0 && rows[start].depth > 0 {
 		start--
@@ -366,6 +361,7 @@ func (a *App) docsPanel(b *Buffer, rows []docRow, listH int) ui.ViewNode {
 	}
 	list := ui.ViewNode{ID: nodeDocs, Kind: ui.KindTree, Focusable: true, Scope: scopeDocs, Facts: paneFacts(facts, "documents", true), Box: fillBox(),
 		Props:   map[string]any{"nodes": nodes, "selected": max(cur-start, 0), "offset": off - start, "guides": false},
+		Traits:  []string{traits.TraitNav, traits.TraitScroll, traits.TraitFilter, traits.TraitSelect, traits.TraitFold},
 		Padding: [4]int{1, 0, 0, 0}}
 	// The blank line is the list node's own top padding, not a node above
 	// it: the pane's node then starts on the panel's first row like the
@@ -439,6 +435,17 @@ func (a *App) docNode(b *Buffer, d Document) map[string]any {
 	return n
 }
 
+func (a *App) documentViewport(b *Buffer, rows []docRow, height int) traits.ViewportState {
+	cursor := a.selRow(b, rows)
+	state := traits.ViewportState{Cursor: cursor, Offset: a.docs.off[b.ID], Total: len(rows), Height: max(height, 1)}
+	return traits.ViewportReveal(state, traits.ViewportConfig{}, cursor)
+}
+
+func (a *App) revealDocument(b *Buffer) {
+	rows := a.docRows(b)
+	a.docs.off[b.ID] = a.documentViewport(b, rows, a.docsListRows(rows)).Offset
+}
+
 // docsMotion moves the selection in the pane (j/k, gg/G, counts, pages);
 // h folds a row or goes to its parent, l unfolds it or goes to its first
 // child, as in the Structure tree.
@@ -476,11 +483,20 @@ func (a *App) docsMotion(s core.State, c core.Command) (core.State, []core.Effec
 		}
 		return s, nil
 	}
-	a.selectDoc(b, rows[moveIdx(cur, len(rows), a.docsListRows(b, rows), c)].doc)
+	if c.Count > 0 && (c.ID == "motion.top" || c.ID == "motion.bottom") {
+		a.selectDoc(b, rows[min(c.Count-1, len(rows)-1)].doc)
+		return s, nil
+	}
+	state := a.documentViewport(b, rows, a.docsListRows(rows))
+	next, _, handled := traits.ViewportStep(state, traits.ViewportConfig{}, c)
+	if handled {
+		a.docs.off[b.ID] = next.Offset
+		a.selectDoc(b, rows[next.Cursor].doc)
+	}
 	return s, nil
 }
 
 // docsListRows is the pane's list height, for page motions.
-func (a *App) docsListRows(b *Buffer, rows []docRow) int {
+func (a *App) docsListRows(rows []docRow) int {
 	return a.docsHeight(a.geometry(), len(rows)) - 3
 }

@@ -1,0 +1,263 @@
+[
+  {
+    "kind": "setting",
+    "id": "theme",
+    "title": "Theme preset, or empty to use the default",
+    "type": "string",
+    "value": ""
+  },
+  {
+    "kind": "setting",
+    "id": "density",
+    "title": "Render density override",
+    "type": "enum",
+    "value": "",
+    "options": [
+      "",
+      "compact",
+      "balanced",
+      "spacious"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "borders",
+    "title": "Border style override",
+    "type": "enum",
+    "value": "",
+    "options": [
+      "",
+      "rounded",
+      "sharp",
+      "minimal",
+      "none"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "matchMode",
+    "title": "Filter match mode",
+    "type": "enum",
+    "value": "substring",
+    "options": [
+      "substring",
+      "fuzzy",
+      "regex"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "clipboard",
+    "title": "Copy yanks to the system clipboard",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "innerJoin",
+    "title": "Drop parents whose arrays are empty when flattening",
+    "type": "bool",
+    "value": false
+  },
+  {
+    "kind": "setting",
+    "id": "input.extract",
+    "title": "Find embedded documents in input text",
+    "type": "enum",
+    "value": "auto",
+    "options": [
+      "auto",
+      "always",
+      "off"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "documents.pane",
+    "title": "When to show the Documents pane",
+    "type": "enum",
+    "value": "auto",
+    "options": [
+      "auto",
+      "text",
+      "always",
+      "off"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "documents.focus",
+    "title": "Focus Documents when opening a source",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "documents.height",
+    "title": "Documents pane height in rows, or auto",
+    "type": "any",
+    "value": "auto"
+  },
+  {
+    "kind": "setting",
+    "id": "documents.tree",
+    "title": "Show nested documents as children",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "documents.scope",
+    "title": "Select the document path or open it as its own buffer",
+    "type": "enum",
+    "value": "all",
+    "options": [
+      "all",
+      "buffer"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "documents.skipEmpty",
+    "title": "Skip empty objects and arrays found in input text",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "documents.label",
+    "title": "Property names used as document labels",
+    "type": "list",
+    "value": [
+      "title",
+      "name",
+      "id",
+      "kind",
+      "type"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "documents.icons",
+    "title": "Document icons by kind",
+    "type": "object",
+    "value": {
+      "object": "{}",
+      "array": "[]",
+      "markdown": "¶",
+      "json": "⧉"
+    }
+  },
+  {
+    "kind": "setting",
+    "id": "documents.tones",
+    "title": "Document tones by kind",
+    "type": "object",
+    "value": {
+      "object": "accent",
+      "array": "info",
+      "markdown": "success",
+      "json": "warning"
+    }
+  },
+  {
+    "kind": "setting",
+    "id": "documents.views",
+    "title": "Preferred view by document kind",
+    "type": "object",
+    "value": {
+      "markdown": 6
+    }
+  },
+  {
+    "kind": "setting",
+    "id": "documents.save",
+    "title": "Save extracted documents to a new file or splice the source",
+    "type": "enum",
+    "value": "new",
+    "options": [
+      "new",
+      "splice"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "nested.json",
+    "title": "Detect JSON inside strings",
+    "type": "enum",
+    "value": "on",
+    "options": [
+      "on",
+      "off"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "nested.markdown",
+    "title": "Detect Markdown inside strings",
+    "type": "enum",
+    "value": "heuristic",
+    "options": [
+      "heuristic",
+      "off"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "nested.depth",
+    "title": "Depth at which to look for nested documents",
+    "type": "int",
+    "value": 3
+  },
+  {
+    "kind": "setting",
+    "id": "nested.maxBytes",
+    "title": "Maximum string length to scan for nested documents",
+    "type": "int",
+    "value": 1048576
+  },
+  {
+    "kind": "setting",
+    "id": "nested.badges",
+    "title": "Mark strings that contain JSON or Markdown",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "nested.inline",
+    "title": "Show parsed JSON children inline in the Nested view",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "help.hints",
+    "title": "Show key hints in the Help footer",
+    "type": "bool",
+    "value": true
+  },
+  {
+    "kind": "setting",
+    "id": "structure.order",
+    "title": "Order Structure fields by source position or frequency",
+    "type": "enum",
+    "value": "document",
+    "options": [
+      "document",
+      "frequency"
+    ]
+  },
+  {
+    "kind": "setting",
+    "id": "trail.placement",
+    "title": "Where to render the location trail",
+    "type": "enum",
+    "value": "header",
+    "options": [
+      "header",
+      "title",
+      "off"
+    ]
+  }
+]

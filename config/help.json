@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "help",
+    "id": "bindings",
+    "options": {
+      "groupByVerb": true,
+      "order": "specific-first",
+      "showOverridden": true
+    },
+    "labels": {
+      "modes": {
+        "normal": "Normal mode",
+        "vim": "Raw editor",
+        "settings": "Settings"
+      },
+      "scopes": {
+        "tree": "Structure",
+        "table": "Table",
+        "nested": "Nested",
+        "pretty": "Pretty",
+        "markdown": "Markdown",
+        "documents": "Documents"
+      }
+    }
+  }
+]

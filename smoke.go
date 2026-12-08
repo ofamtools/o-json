@@ -207,7 +207,7 @@ func (k *smoke) toBuffer(id int) {
 		if k.a.cur().ID == id {
 			return
 		}
-		k.d.keys("]", "b")
+		k.d.keys("g", "n")
 	}
 }
 
@@ -510,10 +510,10 @@ func runSmoke(w io.Writer, path string) error {
 	scratch := a.cur()
 	d.typeText("[1]")
 	k.toTree()
-	d.keys("[", "b")
-	k.check("[ b goes to the previous buffer", a.cur().ID != scratch.ID)
-	d.keys("]", "b")
-	k.check("] b goes to the next buffer", a.cur().ID == scratch.ID)
+	d.keys("g", "N")
+	k.check("g N goes to the previous buffer", a.cur().ID != scratch.ID)
+	d.keys("g", "n")
+	k.check("g n goes to the next buffer", a.cur().ID == scratch.ID)
 	d.keys(":", "b", "enter")
 	k.check(":b opens the buffer picker", modalData(d.sh.State, modalPick) != nil)
 	d.keys("esc", "ctrl+w", "v")

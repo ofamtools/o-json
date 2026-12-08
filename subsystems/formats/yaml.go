@@ -361,6 +361,15 @@ func parseYAMLFlow(s string) (any, error) {
 		return v, nil
 	}
 	p := &flowParser{s: s}
+	return p.parseComplete()
+}
+
+type flowParser struct {
+	s string
+	i int
+}
+
+func (p *flowParser) parseComplete() (any, error) {
 	v, err := p.parseVal()
 	if err != nil {
 		return nil, err
@@ -370,11 +379,6 @@ func parseYAMLFlow(s string) (any, error) {
 		return nil, fmt.Errorf("unexpected trailing %q", p.s[p.i:])
 	}
 	return v, nil
-}
-
-type flowParser struct {
-	s string
-	i int
 }
 
 func (p *flowParser) skipWS() {

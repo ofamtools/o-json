@@ -8,6 +8,7 @@ import (
 	"io"
 
 	"ofam.dev/o-json/subsystems/formats"
+	"ofam.dev/o-json/subsystems/values"
 )
 
 var InputFormats = formats.InputFormats()
@@ -78,6 +79,8 @@ func toFormatValue(value any) any {
 
 func fromFormatValue(value any) any {
 	switch value := value.(type) {
+	case values.Value:
+		return operationLegacyValue(value)
 	case formats.Object:
 		out := make(Object, len(value))
 		for i, field := range value {
@@ -153,17 +156,4 @@ func convertCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fail(1, err)
 	}
 	return 0
-}
-
-// parseOther and parseJSONLStrict keep the former scanner callable while
-// the documents peer replaces its dispatch.
-func parseOther(raw, _, format string) (any, error) {
-	value, _, err := formats.DecodeRaw(raw, format)
-	return fromFormatValue(value), legacyFormatError(err)
-}
-
-func parseJSONLStrict(raw string) ([]any, error) {
-	value, _, err := formats.DecodeRaw(raw, "jsonl")
-	rows, _ := fromFormatValue(value).([]any)
-	return rows, legacyFormatError(err)
 }

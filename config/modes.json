@@ -1,0 +1,54 @@
+[
+  {
+    "id": "normal",
+    "kind": "mode",
+    "overlay": false
+  },
+  {
+    "id": "vim",
+    "kind": "mode",
+    "overlay": false
+  },
+  {
+    "id": "prompt",
+    "kind": "mode",
+    "overlay": true
+  },
+  {
+    "id": "pick",
+    "kind": "mode",
+    "overlay": true
+  },
+  {
+    "id": "files",
+    "kind": "mode",
+    "overlay": true
+  },
+  {
+    "id": "help",
+    "kind": "mode",
+    "overlay": true
+  },
+  {
+    "id": "help-filter",
+    "kind": "mode",
+    "overlay": true
+  },
+  {
+    "kind": "mode",
+    "id": "settings",
+    "label": "Settings"
+  },
+  {
+    "kind": "mode",
+    "id": "property-edit",
+    "label": "Edit property",
+    "overlay": true
+  },
+  {
+    "kind": "mode",
+    "id": "confirm",
+    "label": "Confirm",
+    "overlay": true
+  }
+]

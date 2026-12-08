@@ -66,7 +66,7 @@ func TestDocumentsPane(t *testing.T) {
 	}
 }
 
-// TestDocumentsJSONL lists one record per line, focused, and ] d moves the
+// TestDocumentsJSONL lists one record per line, focused, and g j moves the
 // data focus to the next record from any pane.
 func TestDocumentsJSONL(t *testing.T) {
 	a, d := docsApp(t, "r.jsonl", threeRecords, "")
@@ -76,9 +76,9 @@ func TestDocumentsJSONL(t *testing.T) {
 	if n := len(a.docRows(a.cur())); n != 3 {
 		t.Fatalf("%d rows, want 3", n)
 	}
-	d.keys("tab", "]", "d")
+	d.keys("tab", "g", "j")
 	if got, want := a.curUI().focus.String(), (Path{pathIdx(1)}).String(); got != want {
-		t.Fatalf("] d: focus %s, want $[1]", got)
+		t.Fatalf("g j: focus %s, want $[1]", got)
 	}
 }
 

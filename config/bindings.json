@@ -1,0 +1,3308 @@
+[
+  {
+    "command": "view.table",
+    "hint": "Table view of the focused array (the column under the cursor shows in full)",
+    "id": "normal::1:view.table",
+    "keys": [
+      "1"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.table",
+    "hint": "Table view of the focused array (the column under the cursor shows in full)",
+    "id": "vim::alt+1:view.table",
+    "keys": [
+      "alt+1"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.nested",
+    "hint": "Nested data browser (h/l fold, v selects rows to fold)",
+    "id": "normal::2:view.nested",
+    "keys": [
+      "2"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.nested",
+    "hint": "Nested data browser (h/l fold, v selects rows to fold)",
+    "id": "vim::alt+2:view.nested",
+    "keys": [
+      "alt+2"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.pretty",
+    "hint": "Pretty JSON at the focused path (again: key: value lines)",
+    "id": "normal::3:view.pretty",
+    "keys": [
+      "3"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.pretty",
+    "hint": "Pretty JSON at the focused path (again: key: value lines)",
+    "id": "vim::alt+3:view.pretty",
+    "keys": [
+      "alt+3"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.raw",
+    "hint": "Raw text in a vim editor (again: the focused subtree only)",
+    "id": "normal::4:view.raw",
+    "keys": [
+      "4"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.raw",
+    "hint": "Raw text in a vim editor (again: the focused subtree only)",
+    "id": "vim::alt+4:view.raw",
+    "keys": [
+      "alt+4"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.reader",
+    "hint": "Declarative reader / timeline view (switch back to raw JSON with 1-4)",
+    "id": "normal::5:view.reader",
+    "keys": [
+      "5"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.reader",
+    "hint": "Declarative reader / timeline view (switch back to raw JSON with 1-4)",
+    "id": "vim::alt+5:view.reader",
+    "keys": [
+      "alt+5"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.markdown",
+    "hint": "Markdown view of the focused string (g O outline, ] ] next heading)",
+    "id": "normal::6:view.markdown",
+    "keys": [
+      "6"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "view.markdown",
+    "hint": "Markdown view of the focused string (g O outline, ] ] next heading)",
+    "id": "vim::alt+6:view.markdown",
+    "keys": [
+      "alt+6"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "markdown.toc.toggle",
+    "hint": "Markdown view: show or hide the outline (table of contents)",
+    "id": "normal:markdown:g O:markdown.toc.toggle",
+    "keys": [
+      "g",
+      "O"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "markdown.link.next",
+    "hint": "Markdown view: next link",
+    "id": "normal:markdown:g l:markdown.link.next",
+    "keys": [
+      "g",
+      "l"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "markdown.link.prev",
+    "hint": "Markdown view: previous link",
+    "id": "normal:markdown:g h:markdown.link.prev",
+    "keys": [
+      "g",
+      "h"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "markdown.link.open",
+    "hint": "Markdown view: open the active link (a URL with the system opener, a file as a buffer)",
+    "id": "normal:markdown:g x:markdown.link.open",
+    "keys": [
+      "g",
+      "x"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "markdown.code.yank",
+    "hint": "Markdown view: copy the code block at the top of the view",
+    "id": "normal:markdown:y c:markdown.code.yank",
+    "keys": [
+      "y",
+      "c"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "value.expand",
+    "hint": "Expand the string holding JSON under the cursor into its value (a cast step: u undoes)",
+    "id": "normal::e:value.expand",
+    "keys": [
+      "e"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "facts.embedded == \"json\""
+  },
+  {
+    "command": "reader.select",
+    "hint": "Select a declarative reader (e.g. ai-session) or turn off",
+    "id": "normal::g r:reader.select",
+    "keys": [
+      "g",
+      "r"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "reader.toggle.thinking",
+    "hint": "Reader: toggle thinking blocks",
+    "id": "normal::T:reader.toggle.thinking",
+    "keys": [
+      "T"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "reader.toggle.tools",
+    "hint": "Reader: toggle tool call/result blocks",
+    "id": "normal::O:reader.toggle.tools",
+    "keys": [
+      "O"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "reader.filter.tools",
+    "hint": "Reader: filter tool calls by regex/substring pattern",
+    "id": "normal::P:reader.filter.tools",
+    "keys": [
+      "P"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "pane.toggle",
+    "hint": "Next pane, in the order the panes are drawn",
+    "id": "normal::tab:pane.toggle",
+    "keys": [
+      "tab"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "pane.enter",
+    "hint": "Open the data window from the tree, or fold the nested row",
+    "id": "normal::enter:pane.enter",
+    "keys": [
+      "enter"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "select.toggle",
+    "hint": "Select or unselect the field under the tree cursor (any depth)",
+    "id": "normal:tree:space:select.toggle",
+    "keys": [
+      "space"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "tree"
+  },
+  {
+    "command": "select.clear",
+    "hint": "Clear the visual rows, then the field selection",
+    "id": "normal::esc:select.clear",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "select.project",
+    "hint": "Project the selected fields as a pipeline step",
+    "id": "normal::p:select.project",
+    "keys": [
+      "p"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "flatten",
+    "hint": "Flatten the selected fields (or the subtree) to one row per deepest array element",
+    "id": "normal::F:flatten",
+    "keys": [
+      "F"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "flatten.inner",
+    "hint": "Toggle inner join for flatten: drop parents whose arrays are empty",
+    "id": "normal::I:flatten.inner",
+    "keys": [
+      "I"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.keyby",
+    "hint": "Array to object, keyed by the focused field",
+    "id": "normal::K:shape.keyby",
+    "keys": [
+      "K"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.entries",
+    "hint": "Object to array of entries, its keys in a column you name (key by default)",
+    "id": "normal::E:shape.entries",
+    "keys": [
+      "E"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.convert",
+    "hint": "Convert shape: key by field, wrap in object/array, or object to entries/values/keys",
+    "id": "normal::C:shape.convert",
+    "keys": [
+      "C"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.group",
+    "hint": "Group rows by the focused column",
+    "id": "normal::g b:shape.group",
+    "keys": [
+      "g",
+      "b"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.hoist",
+    "hint": "Hoist focused/marked fields up one level, or splat an object into its parent",
+    "id": "normal::<:shape.hoist",
+    "keys": [
+      "<"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.nest",
+    "hint": "Move focused/marked fields into an existing sibling object or a new nested object",
+    "id": "normal::>:shape.nest",
+    "keys": [
+      ">"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "shape.transfer",
+    "hint": "Transfer focused/marked fields or subtree into the other split window",
+    "id": "normal::M:shape.transfer",
+    "keys": [
+      "M"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "column.rename",
+    "hint": "Rename the focused column",
+    "id": "normal::r:column.rename",
+    "keys": [
+      "r"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "column.drop",
+    "hint": "Drop the focused column",
+    "id": "normal::x:column.drop",
+    "keys": [
+      "x"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "sort.cycle",
+    "hint": "Sort rows by the focused column: ascending, descending, off",
+    "id": "normal::s:sort.cycle",
+    "keys": [
+      "s"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "filter.all",
+    "hint": "Filter rows across all columns",
+    "id": "normal::/:filter.all",
+    "keys": [
+      "/"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "filter.field",
+    "hint": "Filter rows by the focused column (==, !=, >, <, ~regex, or contains)",
+    "id": "normal::f:filter.field",
+    "keys": [
+      "f"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "filter.mode",
+    "hint": "Cycle the filter match mode: substring, fuzzy, regex",
+    "id": "normal::ctrl+m:filter.mode",
+    "keys": [
+      "ctrl+m"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "filter.mode",
+    "hint": "Cycle the filter match mode: substring, fuzzy, regex",
+    "id": "normal::alt+m:filter.mode",
+    "keys": [
+      "alt+m"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "jq.open",
+    "hint": "Open the jq bar with the pipeline's jq (live, cancellable preview)",
+    "id": "normal::J:jq.open",
+    "keys": [
+      "J"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "yank.jq",
+    "hint": "Copy the jq command for the pipeline",
+    "id": "normal::y j:yank.jq",
+    "keys": [
+      "y",
+      "j"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "yank.path",
+    "hint": "Copy the focused path",
+    "id": "normal::y p:yank.path",
+    "keys": [
+      "y",
+      "p"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "yank.value",
+    "hint": "Copy the focused value as JSON",
+    "id": "normal::y y:yank.value",
+    "keys": [
+      "y",
+      "y"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "history.undo",
+    "hint": "Undo the last pipeline step or edit",
+    "id": "normal::u:history.undo",
+    "keys": [
+      "u"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "history.redo",
+    "hint": "Redo",
+    "id": "normal::ctrl+r:history.redo",
+    "keys": [
+      "ctrl+r"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "edit.toggle",
+    "hint": "Toggle edit mode (files open read-only)",
+    "id": "normal::ctrl+e:edit.toggle",
+    "keys": [
+      "ctrl+e"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "edit.toggle",
+    "hint": "Toggle edit mode (files open read-only)",
+    "id": "vim::ctrl+e:edit.toggle",
+    "keys": [
+      "ctrl+e"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "file.save",
+    "hint": "Save the buffer (asks for a path when it has none)",
+    "id": "normal::ctrl+s:file.save",
+    "keys": [
+      "ctrl+s"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "file.save",
+    "hint": "Save the buffer (asks for a path when it has none)",
+    "id": "vim::ctrl+s:file.save",
+    "keys": [
+      "ctrl+s"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "file.saveas",
+    "hint": "Save or export: pick pretty, minified, JSONL, CSV or TSV (a table saves as shown), then a folder and name",
+    "id": "normal::W:file.saveas",
+    "keys": [
+      "W"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "file.open",
+    "hint": "Open a file into a new buffer",
+    "id": "normal::ctrl+o:file.open",
+    "keys": [
+      "ctrl+o"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "file.open",
+    "hint": "Open a file into a new buffer",
+    "id": "vim::ctrl+o:file.open",
+    "keys": [
+      "ctrl+o"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "buffer.new",
+    "hint": "New scratch buffer",
+    "id": "normal::ctrl+n:buffer.new",
+    "keys": [
+      "ctrl+n"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.new",
+    "hint": "New scratch buffer",
+    "id": "vim::ctrl+n:buffer.new",
+    "keys": [
+      "ctrl+n"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "buffer.next",
+    "hint": "Next buffer",
+    "id": "normal::g n:buffer.next",
+    "keys": [
+      "g",
+      "n"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.prev",
+    "hint": "Previous buffer",
+    "id": "normal::g N:buffer.prev",
+    "keys": [
+      "g",
+      "N"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.alt",
+    "hint": "Alternate buffer",
+    "id": "normal::ctrl+6:buffer.alt",
+    "keys": [
+      "ctrl+6"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.alt",
+    "hint": "Alternate buffer",
+    "id": "normal::ctrl+^:buffer.alt",
+    "keys": [
+      "ctrl+^"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.alt",
+    "hint": "Alternate buffer",
+    "id": "vim::ctrl+6:buffer.alt",
+    "keys": [
+      "ctrl+6"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "buffer.alt",
+    "hint": "Alternate buffer",
+    "id": "vim::ctrl+^:buffer.alt",
+    "keys": [
+      "ctrl+^"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "buffer.pick",
+    "hint": "Pick a buffer",
+    "id": "normal::g B:buffer.pick",
+    "keys": [
+      "g",
+      "B"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "buffer.paste",
+    "hint": "Open the clipboard text as a new buffer (documents in it are listed)",
+    "id": "normal::g p:buffer.paste",
+    "keys": [
+      "g",
+      "p"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "document.next",
+    "hint": "Next document in the Documents list (moves Structure and the data view)",
+    "id": "normal::g j:document.next",
+    "keys": [
+      "g",
+      "j"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "document.prev",
+    "hint": "Previous document in the Documents list",
+    "id": "normal::g k:document.prev",
+    "keys": [
+      "g",
+      "k"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "document.open",
+    "hint": "Open the selected document, or the JSON/Markdown string under the cursor, as a new buffer",
+    "id": "normal::g f:document.open",
+    "keys": [
+      "g",
+      "f"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.split",
+    "hint": "Split: a second window side by side",
+    "id": "normal::ctrl+w v:window.split",
+    "keys": [
+      "ctrl+w",
+      "v"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.split",
+    "hint": "Split: a second window side by side",
+    "id": "vim::ctrl+w v:window.split",
+    "keys": [
+      "ctrl+w",
+      "v"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "normal::ctrl+w w:window.next",
+    "keys": [
+      "ctrl+w",
+      "w"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "normal::ctrl+w l:window.next",
+    "keys": [
+      "ctrl+w",
+      "l"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "normal::ctrl+w h:window.next",
+    "keys": [
+      "ctrl+w",
+      "h"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "vim::ctrl+w w:window.next",
+    "keys": [
+      "ctrl+w",
+      "w"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "vim::ctrl+w l:window.next",
+    "keys": [
+      "ctrl+w",
+      "l"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.next",
+    "hint": "Next window",
+    "id": "vim::ctrl+w h:window.next",
+    "keys": [
+      "ctrl+w",
+      "h"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.close",
+    "hint": "Close the window",
+    "id": "normal::ctrl+w q:window.close",
+    "keys": [
+      "ctrl+w",
+      "q"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.close",
+    "hint": "Close the window",
+    "id": "normal::ctrl+w c:window.close",
+    "keys": [
+      "ctrl+w",
+      "c"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.close",
+    "hint": "Close the window",
+    "id": "vim::ctrl+w q:window.close",
+    "keys": [
+      "ctrl+w",
+      "q"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.close",
+    "hint": "Close the window",
+    "id": "vim::ctrl+w c:window.close",
+    "keys": [
+      "ctrl+w",
+      "c"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "window.only",
+    "hint": "Close the other window",
+    "id": "normal::ctrl+w o:window.only",
+    "keys": [
+      "ctrl+w",
+      "o"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "window.only",
+    "hint": "Close the other window",
+    "id": "vim::ctrl+w o:window.only",
+    "keys": [
+      "ctrl+w",
+      "o"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "raw.format",
+    "hint": "Raw view: pretty, minified, as typed",
+    "id": "normal::=:raw.format",
+    "keys": [
+      "="
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "raw.format",
+    "hint": "Raw view: pretty, minified, as typed",
+    "id": "vim::=:raw.format",
+    "keys": [
+      "="
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "raw.scope",
+    "hint": "Raw view: whole document or focused subtree",
+    "id": "normal::ctrl+t:raw.scope",
+    "keys": [
+      "ctrl+t"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "raw.scope",
+    "hint": "Raw view: whole document or focused subtree",
+    "id": "vim::ctrl+t:raw.scope",
+    "keys": [
+      "ctrl+t"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "raw.fold.toggle",
+    "hint": "Raw view: toggle fold on enclosing JSON block",
+    "id": "vim::z a:raw.fold.toggle",
+    "keys": [
+      "z",
+      "a"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "raw.fold.close",
+    "hint": "Raw view: fold enclosing JSON block",
+    "id": "vim::z c:raw.fold.close",
+    "keys": [
+      "z",
+      "c"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "raw.fold.open",
+    "hint": "Raw view: unfold enclosing JSON block",
+    "id": "vim::z o:raw.fold.open",
+    "keys": [
+      "z",
+      "o"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "raw.fold.all",
+    "hint": "Raw view: fold all nested JSON blocks",
+    "id": "vim::z M:raw.fold.all",
+    "keys": [
+      "z",
+      "M"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "raw.fold.none",
+    "hint": "Raw view: unfold all JSON blocks",
+    "id": "vim::z R:raw.fold.none",
+    "keys": [
+      "z",
+      "R"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "nested.visual",
+    "hint": "Nested view: start or stop selecting rows",
+    "id": "normal:nested:v:nested.visual",
+    "keys": [
+      "v"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "nested"
+  },
+  {
+    "command": "palette.open",
+    "hint": "Commands (also :w :q :bn :bp :b :e PATH :enew :vs)",
+    "id": "normal::::palette.open",
+    "keys": [
+      ":"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "palette.open",
+    "hint": "Commands (also :w :q :bn :bp :b :e PATH :enew :vs)",
+    "id": "vim::::palette.open",
+    "keys": [
+      ":"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "help.open",
+    "hint": "Keys active here",
+    "id": "normal::?:help.open",
+    "keys": [
+      "?"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "theme.cycle",
+    "hint": "Next theme preset",
+    "id": "normal::t:theme.cycle",
+    "keys": [
+      "t"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "theme.cycle",
+    "hint": "Next theme preset",
+    "id": "normal::g t:theme.cycle",
+    "keys": [
+      "g",
+      "t"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "density.cycle",
+    "hint": "Next density: compact, balanced, spacious",
+    "id": "normal::d:density.cycle",
+    "keys": [
+      "d"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "density.cycle",
+    "hint": "Next density: compact, balanced, spacious",
+    "id": "normal::g d:density.cycle",
+    "keys": [
+      "g",
+      "d"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "app.close",
+    "hint": "Quit (asks again with unsaved edits)",
+    "id": "normal::q:app.close",
+    "keys": [
+      "q"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "app.close",
+    "hint": "Quit (asks again with unsaved edits)",
+    "id": "normal::ctrl+c:app.close",
+    "keys": [
+      "ctrl+c"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "app.close",
+    "hint": "Quit (asks again with unsaved edits)",
+    "id": "vim::ctrl+c:app.close",
+    "keys": [
+      "ctrl+c"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "motion.left",
+    "hint": "Move left",
+    "id": "normal::h:motion.left",
+    "keys": [
+      "h"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "hint": "Move down",
+    "id": "normal::j:motion.down",
+    "keys": [
+      "j"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "hint": "Move up",
+    "id": "normal::k:motion.up",
+    "keys": [
+      "k"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.right",
+    "hint": "Move right",
+    "id": "normal::l:motion.right",
+    "keys": [
+      "l"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.top",
+    "hint": "Go to top",
+    "id": "normal::g g:motion.top",
+    "keys": [
+      "g",
+      "g"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.bottom",
+    "hint": "Go to bottom",
+    "id": "normal::G:motion.bottom",
+    "keys": [
+      "G"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "class": "digit-0",
+    "command": "motion.start",
+    "hint": "Go to start",
+    "id": "normal::digit-0:motion.start",
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "motion.end",
+    "hint": "Go to end",
+    "id": "normal::$:motion.end",
+    "keys": [
+      "$"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.down",
+    "hint": "Page down",
+    "id": "normal::ctrl+f:motion.page.down",
+    "keys": [
+      "ctrl+f"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.up",
+    "hint": "Page up",
+    "id": "normal::ctrl+b:motion.page.up",
+    "keys": [
+      "ctrl+b"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.half.down",
+    "hint": "Half page down",
+    "id": "normal::ctrl+d:motion.half.down",
+    "keys": [
+      "ctrl+d"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.half.up",
+    "hint": "Half page up",
+    "id": "normal::ctrl+u:motion.half.up",
+    "keys": [
+      "ctrl+u"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "args": {
+      "digit": "$key"
+    },
+    "class": "digit",
+    "command": "count.push",
+    "id": "normal::digit:count.push",
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.bottom",
+    "id": "normal::end:motion.bottom",
+    "keys": [
+      "end"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.top",
+    "id": "normal::home:motion.top",
+    "keys": [
+      "home"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "normal::down:motion.down",
+    "keys": [
+      "down"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "normal::up:motion.up",
+    "keys": [
+      "up"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.left",
+    "id": "normal::left:motion.left",
+    "keys": [
+      "left"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "motion.right",
+    "id": "normal::right:motion.right",
+    "keys": [
+      "right"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "args": {
+      "delta": -1
+    },
+    "command": "pane.toggle",
+    "hint": "Previous pane, in the order the panes are drawn",
+    "id": "normal::shift+tab:pane.toggle",
+    "keys": [
+      "shift+tab"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "args": {
+      "pane": "documents"
+    },
+    "command": "pane.focus",
+    "hint": "Focus the Documents pane",
+    "id": "normal::g D:pane.focus",
+    "keys": [
+      "g",
+      "D"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": ""
+  },
+  {
+    "command": "pane.toggle",
+    "id": "vim::tab:pane.toggle",
+    "keys": [
+      "tab"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "pane.toggle",
+    "id": "vim::esc:pane.toggle",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "args": {
+      "delta": -1
+    },
+    "command": "pane.toggle",
+    "hint": "Previous pane, in the order the panes are drawn",
+    "id": "vim::shift+tab:pane.toggle",
+    "keys": [
+      "shift+tab"
+    ],
+    "kind": "binding",
+    "mode": "vim",
+    "scope": "",
+    "when": "facts.mode == \"normal\""
+  },
+  {
+    "command": "motion.block.next",
+    "hint": "Markdown view: next heading",
+    "id": "normal:markdown:}:motion.block.next",
+    "keys": [
+      "}"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "command": "motion.block.prev",
+    "hint": "Markdown view: previous heading",
+    "id": "normal:markdown:{:motion.block.prev",
+    "keys": [
+      "{"
+    ],
+    "kind": "binding",
+    "mode": "normal",
+    "scope": "markdown"
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "any",
+    "command": "editor.key",
+    "id": "vim::any:editor.key",
+    "kind": "binding",
+    "mode": "vim",
+    "scope": ""
+  },
+  {
+    "command": "prompt.accept",
+    "id": "prompt::enter:prompt.accept",
+    "keys": [
+      "enter"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "prompt.cancel",
+    "id": "prompt::esc:prompt.cancel",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "prompt.cancel",
+    "id": "prompt::ctrl+c:prompt.cancel",
+    "keys": [
+      "ctrl+c"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "filter.mode",
+    "id": "prompt::ctrl+m:filter.mode",
+    "keys": [
+      "ctrl+m"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "filter.mode",
+    "id": "prompt::alt+m:filter.mode",
+    "keys": [
+      "alt+m"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "jq.builder",
+    "id": "prompt::tab:jq.builder",
+    "keys": [
+      "tab"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "command": "jq.builder",
+    "id": "prompt::ctrl+b:jq.builder",
+    "keys": [
+      "ctrl+b"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "filter"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+f:jq.chip",
+    "keys": [
+      "alt+f"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "select"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+s:jq.chip",
+    "keys": [
+      "alt+s"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "flatten"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+l:jq.chip",
+    "keys": [
+      "alt+l"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "sort_by"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+o:jq.chip",
+    "keys": [
+      "alt+o"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "group_by"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+g:jq.chip",
+    "keys": [
+      "alt+g"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "keys"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+k:jq.chip",
+    "keys": [
+      "alt+k"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "unique_by"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+u:jq.chip",
+    "keys": [
+      "alt+u"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "chip": "count"
+    },
+    "command": "jq.chip",
+    "id": "prompt::alt+c:jq.chip",
+    "keys": [
+      "alt+c"
+    ],
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "any",
+    "command": "prompt.key",
+    "id": "prompt::any:prompt.key",
+    "kind": "binding",
+    "mode": "prompt",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "printable",
+    "command": "pick.insert",
+    "id": "pick::printable:pick.insert",
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "paste",
+    "command": "pick.insert",
+    "id": "pick::paste:pick.insert",
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "pick.backspace",
+    "id": "pick::backspace:pick.backspace",
+    "keys": [
+      "backspace"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "pick.close",
+    "id": "pick::esc:pick.close",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "pick.close",
+    "id": "pick::ctrl+c:pick.close",
+    "keys": [
+      "ctrl+c"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "pick::down:motion.down",
+    "keys": [
+      "down"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "pick::ctrl+n:motion.down",
+    "keys": [
+      "ctrl+n"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "pick::up:motion.up",
+    "keys": [
+      "up"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "pick::ctrl+p:motion.up",
+    "keys": [
+      "ctrl+p"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.down",
+    "id": "pick::pgdown:motion.page.down",
+    "keys": [
+      "pgdown"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.up",
+    "id": "pick::pgup:motion.page.up",
+    "keys": [
+      "pgup"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "printable",
+    "command": "files.insert",
+    "id": "files::printable:files.insert",
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "paste",
+    "command": "files.insert",
+    "id": "files::paste:files.insert",
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "files.backspace",
+    "id": "files::backspace:files.backspace",
+    "keys": [
+      "backspace"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "files.close",
+    "id": "files::esc:files.close",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "files.close",
+    "id": "files::ctrl+c:files.close",
+    "keys": [
+      "ctrl+c"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "files::down:motion.down",
+    "keys": [
+      "down"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "files::ctrl+n:motion.down",
+    "keys": [
+      "ctrl+n"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "files::up:motion.up",
+    "keys": [
+      "up"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "files::ctrl+p:motion.up",
+    "keys": [
+      "ctrl+p"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.down",
+    "id": "files::pgdown:motion.page.down",
+    "keys": [
+      "pgdown"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.up",
+    "id": "files::pgup:motion.page.up",
+    "keys": [
+      "pgup"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "picker.confirm",
+    "id": "pick::enter:picker.confirm",
+    "keys": [
+      "enter"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "picker.mode.cycle",
+    "id": "pick::tab:picker.mode.cycle",
+    "keys": [
+      "tab"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.open",
+    "id": "files::enter:pathpicker.open",
+    "keys": [
+      "enter"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.open",
+    "id": "files::right:pathpicker.open",
+    "keys": [
+      "right"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.parent",
+    "id": "files::left:pathpicker.parent",
+    "keys": [
+      "left"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.select.current",
+    "id": "files::ctrl+s:pathpicker.select.current",
+    "keys": [
+      "ctrl+s"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.hidden.toggle",
+    "id": "files::ctrl+t:pathpicker.hidden.toggle",
+    "keys": [
+      "ctrl+t"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "pathpicker.mode.cycle",
+    "id": "files::tab:pathpicker.mode.cycle",
+    "keys": [
+      "tab"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.line.start",
+    "hint": "line start",
+    "id": "pick::ctrl+a:input.line.start",
+    "keys": [
+      "ctrl+a"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.line.start",
+    "id": "pick::home:input.line.start",
+    "keys": [
+      "home"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.line.end",
+    "hint": "line end",
+    "id": "pick::ctrl+e:input.line.end",
+    "keys": [
+      "ctrl+e"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.line.end",
+    "id": "pick::end:input.line.end",
+    "keys": [
+      "end"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.char.left",
+    "id": "pick::ctrl+b:input.char.left",
+    "keys": [
+      "ctrl+b"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.char.left",
+    "id": "pick::left:input.char.left",
+    "keys": [
+      "left"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.char.right",
+    "id": "pick::ctrl+f:input.char.right",
+    "keys": [
+      "ctrl+f"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.char.right",
+    "id": "pick::right:input.char.right",
+    "keys": [
+      "right"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.word.left",
+    "hint": "word left",
+    "id": "pick::alt+b:input.word.left",
+    "keys": [
+      "alt+b"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.word.left",
+    "id": "pick::ctrl+left:input.word.left",
+    "keys": [
+      "ctrl+left"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.word.right",
+    "hint": "word right",
+    "id": "pick::alt+f:input.word.right",
+    "keys": [
+      "alt+f"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.word.right",
+    "id": "pick::ctrl+right:input.word.right",
+    "keys": [
+      "ctrl+right"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.backspace",
+    "id": "pick::ctrl+h:input.backspace",
+    "keys": [
+      "ctrl+h"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.delete.char",
+    "id": "pick::ctrl+d:input.delete.char",
+    "keys": [
+      "ctrl+d"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.delete.char",
+    "id": "pick::delete:input.delete.char",
+    "keys": [
+      "delete"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.back",
+    "hint": "delete word",
+    "id": "pick::ctrl+w:input.kill.word.back",
+    "keys": [
+      "ctrl+w"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.back",
+    "id": "pick::alt+backspace:input.kill.word.back",
+    "keys": [
+      "alt+backspace"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.forward",
+    "id": "pick::alt+d:input.kill.word.forward",
+    "keys": [
+      "alt+d"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.line.back",
+    "hint": "clear to start",
+    "id": "pick::ctrl+u:input.kill.line.back",
+    "keys": [
+      "ctrl+u"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.line.forward",
+    "hint": "clear to end",
+    "id": "pick::ctrl+k:input.kill.line.forward",
+    "keys": [
+      "ctrl+k"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.transpose",
+    "id": "pick::ctrl+t:input.transpose",
+    "keys": [
+      "ctrl+t"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.yank.kill",
+    "id": "pick::ctrl+y:input.yank.kill",
+    "keys": [
+      "ctrl+y"
+    ],
+    "kind": "binding",
+    "mode": "pick",
+    "scope": ""
+  },
+  {
+    "command": "input.line.start",
+    "hint": "line start",
+    "id": "files::ctrl+a:input.line.start",
+    "keys": [
+      "ctrl+a"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.line.start",
+    "id": "files::home:input.line.start",
+    "keys": [
+      "home"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.line.end",
+    "hint": "line end",
+    "id": "files::ctrl+e:input.line.end",
+    "keys": [
+      "ctrl+e"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.line.end",
+    "id": "files::end:input.line.end",
+    "keys": [
+      "end"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.char.left",
+    "id": "files::ctrl+b:input.char.left",
+    "keys": [
+      "ctrl+b"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.char.right",
+    "id": "files::ctrl+f:input.char.right",
+    "keys": [
+      "ctrl+f"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.word.left",
+    "hint": "word left",
+    "id": "files::alt+b:input.word.left",
+    "keys": [
+      "alt+b"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.word.left",
+    "id": "files::ctrl+left:input.word.left",
+    "keys": [
+      "ctrl+left"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.word.right",
+    "hint": "word right",
+    "id": "files::alt+f:input.word.right",
+    "keys": [
+      "alt+f"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.word.right",
+    "id": "files::ctrl+right:input.word.right",
+    "keys": [
+      "ctrl+right"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.backspace",
+    "id": "files::ctrl+h:input.backspace",
+    "keys": [
+      "ctrl+h"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.delete.char",
+    "id": "files::ctrl+d:input.delete.char",
+    "keys": [
+      "ctrl+d"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.delete.char",
+    "id": "files::delete:input.delete.char",
+    "keys": [
+      "delete"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.back",
+    "hint": "delete word",
+    "id": "files::ctrl+w:input.kill.word.back",
+    "keys": [
+      "ctrl+w"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.back",
+    "id": "files::alt+backspace:input.kill.word.back",
+    "keys": [
+      "alt+backspace"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.word.forward",
+    "id": "files::alt+d:input.kill.word.forward",
+    "keys": [
+      "alt+d"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.line.back",
+    "hint": "clear to start",
+    "id": "files::ctrl+u:input.kill.line.back",
+    "keys": [
+      "ctrl+u"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.kill.line.forward",
+    "hint": "clear to end",
+    "id": "files::ctrl+k:input.kill.line.forward",
+    "keys": [
+      "ctrl+k"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "input.yank.kill",
+    "id": "files::ctrl+y:input.yank.kill",
+    "keys": [
+      "ctrl+y"
+    ],
+    "kind": "binding",
+    "mode": "files",
+    "scope": ""
+  },
+  {
+    "command": "help.close",
+    "hint": "Close help",
+    "id": "help::esc:help.close",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "help.close",
+    "id": "help::q:help.close",
+    "keys": [
+      "q"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "help.close",
+    "id": "help::?:help.close",
+    "keys": [
+      "?"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "help::down:motion.down",
+    "keys": [
+      "down"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "help::up:motion.up",
+    "keys": [
+      "up"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.down",
+    "id": "help::pgdown:motion.page.down",
+    "keys": [
+      "pgdown"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.up",
+    "id": "help::pgup:motion.page.up",
+    "keys": [
+      "pgup"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.top",
+    "id": "help::home:motion.top",
+    "keys": [
+      "home"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.bottom",
+    "id": "help::end:motion.bottom",
+    "keys": [
+      "end"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "filter.start",
+    "hint": "Filter",
+    "id": "help:trait.filter:/:filter.start",
+    "keys": [
+      "/"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": "trait.filter",
+    "when": "settings.keys.slash != \"search\" && (settings.keys.slash == \"filter\" || facts.collection != false)"
+  },
+  {
+    "command": "filter.start",
+    "hint": "Filter",
+    "id": "help:trait.filter:\\:filter.start",
+    "keys": [
+      "\\"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": "trait.filter",
+    "when": "settings.keys.slash == \"search\" || (settings.keys.slash != \"filter\" && facts.collection == false)"
+  },
+  {
+    "command": "motion.down",
+    "hint": "Next filtered row",
+    "id": "help:trait.filter:n:motion.down",
+    "keys": [
+      "n"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": "trait.filter",
+    "when": "facts.hasFilter && !facts.hasSearch"
+  },
+  {
+    "command": "motion.up",
+    "hint": "Previous filtered row",
+    "id": "help:trait.filter:N:motion.up",
+    "keys": [
+      "N"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": "trait.filter",
+    "when": "facts.hasFilter && !facts.hasSearch"
+  },
+  {
+    "command": "filter.clear",
+    "hint": "Clear filter",
+    "id": "help:trait.filter:ctrl+x:filter.clear",
+    "keys": [
+      "ctrl+x"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": "trait.filter",
+    "when": "facts.hasFilter"
+  },
+  {
+    "command": "help.filter.accept",
+    "hint": "Keep the filter",
+    "id": "help-filter::enter:help.filter.accept",
+    "keys": [
+      "enter"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "help.filter.cancel",
+    "hint": "Clear the filter",
+    "id": "help-filter::esc:help.filter.cancel",
+    "keys": [
+      "esc"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "printable",
+    "command": "help.filter.insert",
+    "id": "help-filter::printable:help.filter.insert",
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    },
+    "class": "paste",
+    "command": "help.filter.insert",
+    "id": "help-filter::paste:help.filter.insert",
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "help.filter.backspace",
+    "id": "help-filter::backspace:help.filter.backspace",
+    "keys": [
+      "backspace"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "help-filter::down:motion.down",
+    "keys": [
+      "down"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "id": "help-filter::ctrl+n:motion.down",
+    "keys": [
+      "ctrl+n"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "help-filter::up:motion.up",
+    "keys": [
+      "up"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "id": "help-filter::ctrl+p:motion.up",
+    "keys": [
+      "ctrl+p"
+    ],
+    "kind": "binding",
+    "mode": "help-filter",
+    "scope": ""
+  },
+  {
+    "command": "motion.left",
+    "hint": "Move left",
+    "id": "help::h:motion.left",
+    "keys": [
+      "h"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.down",
+    "hint": "Move down",
+    "id": "help::j:motion.down",
+    "keys": [
+      "j"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.up",
+    "hint": "Move up",
+    "id": "help::k:motion.up",
+    "keys": [
+      "k"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.right",
+    "hint": "Move right",
+    "id": "help::l:motion.right",
+    "keys": [
+      "l"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.word.next",
+    "hint": "Next word",
+    "id": "help::w:motion.word.next",
+    "keys": [
+      "w"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.word.prev",
+    "hint": "Previous word",
+    "id": "help::b:motion.word.prev",
+    "keys": [
+      "b"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.word.end",
+    "hint": "End of word",
+    "id": "help::e:motion.word.end",
+    "keys": [
+      "e"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.block.next",
+    "hint": "Next block",
+    "id": "help::}:motion.block.next",
+    "keys": [
+      "}"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.block.prev",
+    "hint": "Previous block",
+    "id": "help::{:motion.block.prev",
+    "keys": [
+      "{"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.group.next",
+    "hint": "Next group",
+    "id": "help::):motion.group.next",
+    "keys": [
+      ")"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.group.prev",
+    "hint": "Previous group",
+    "id": "help::(:motion.group.prev",
+    "keys": [
+      "("
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.top",
+    "hint": "Go to top",
+    "id": "help::g g:motion.top",
+    "keys": [
+      "g",
+      "g"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.bottom",
+    "hint": "Go to bottom",
+    "id": "help::G:motion.bottom",
+    "keys": [
+      "G"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "class": "digit-0",
+    "command": "motion.start",
+    "hint": "Go to start",
+    "id": "help::digit-0:motion.start",
+    "kind": "binding",
+    "mode": "help",
+    "scope": "",
+    "when": "count == null"
+  },
+  {
+    "command": "motion.end",
+    "hint": "Go to end",
+    "id": "help::$:motion.end",
+    "keys": [
+      "$"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.down",
+    "hint": "Page down",
+    "id": "help::ctrl+f:motion.page.down",
+    "keys": [
+      "ctrl+f"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.page.up",
+    "hint": "Page up",
+    "id": "help::ctrl+b:motion.page.up",
+    "keys": [
+      "ctrl+b"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.half.down",
+    "hint": "Half page down",
+    "id": "help::ctrl+d:motion.half.down",
+    "keys": [
+      "ctrl+d"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.half.up",
+    "hint": "Half page up",
+    "id": "help::ctrl+u:motion.half.up",
+    "keys": [
+      "ctrl+u"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.scroll.down",
+    "hint": "Scroll viewport down",
+    "id": "help::ctrl+e:motion.scroll.down",
+    "keys": [
+      "ctrl+e"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "command": "motion.scroll.up",
+    "hint": "Scroll viewport up",
+    "id": "help::ctrl+y:motion.scroll.up",
+    "keys": [
+      "ctrl+y"
+    ],
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "args": {
+      "digit": "$key"
+    },
+    "class": "digit",
+    "command": "count.push",
+    "id": "help::digit:count.push",
+    "kind": "binding",
+    "mode": "help",
+    "scope": ""
+  },
+  {
+    "kind": "binding",
+    "id": "normal::[:page.prev",
+    "mode": "normal",
+    "scope": "",
+    "keys": [
+      "["
+    ],
+    "command": "page.prev",
+    "hint": "Prev page"
+  },
+  {
+    "kind": "binding",
+    "id": "normal::]:page.next",
+    "mode": "normal",
+    "scope": "",
+    "keys": [
+      "]"
+    ],
+    "command": "page.next",
+    "hint": "Next page"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::[:page.prev",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "["
+    ],
+    "command": "page.prev",
+    "hint": "Previous page"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::]:page.next",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "]"
+    ],
+    "command": "page.next",
+    "hint": "Next page"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::tab:focus.next",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "tab"
+    ],
+    "command": "focus.next"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::shift+tab:focus.prev",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "shift+tab"
+    ],
+    "command": "focus.prev"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::down:focus.next",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "down"
+    ],
+    "command": "focus.next"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::up:focus.prev",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "up"
+    ],
+    "command": "focus.prev"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::j:focus.next",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "j"
+    ],
+    "command": "focus.next"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::k:focus.prev",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "k"
+    ],
+    "command": "focus.prev"
+  },
+  {
+    "kind": "binding",
+    "id": "settings::esc:page.open",
+    "mode": "settings",
+    "scope": "",
+    "keys": [
+      "esc"
+    ],
+    "command": "page.open",
+    "args": {
+      "id": "main"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "settings:property:enter:property.edit",
+    "mode": "settings",
+    "scope": "property",
+    "keys": [
+      "enter"
+    ],
+    "command": "property.edit",
+    "args": {
+      "property": "$facts.property"
+    },
+    "hint": "Edit property"
+  },
+  {
+    "kind": "binding",
+    "id": "normal:property:enter:property.edit",
+    "mode": "normal",
+    "scope": "property",
+    "keys": [
+      "enter"
+    ],
+    "command": "property.edit",
+    "args": {
+      "property": "$facts.property"
+    },
+    "hint": "Edit property"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit::tab:focus.next",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "tab"
+    ],
+    "command": "focus.next"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit::shift+tab:focus.prev",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "shift+tab"
+    ],
+    "command": "focus.prev"
+  },
+  {
+    "kind": "binding",
+    "id": "confirm::tab:focus.next",
+    "mode": "confirm",
+    "scope": "",
+    "keys": [
+      "tab"
+    ],
+    "command": "focus.next"
+  },
+  {
+    "kind": "binding",
+    "id": "confirm::shift+tab:focus.prev",
+    "mode": "confirm",
+    "scope": "",
+    "keys": [
+      "shift+tab"
+    ],
+    "command": "focus.prev"
+  },
+  {
+    "kind": "binding",
+    "id": "confirm::esc:modal.close",
+    "mode": "confirm",
+    "scope": "",
+    "keys": [
+      "esc"
+    ],
+    "command": "modal.close"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:enter",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "enter"
+    ],
+    "command": "prompt.accept",
+    "hint": "Apply property edit"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:esc",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "esc"
+    ],
+    "command": "prompt.cancel",
+    "hint": "Cancel property edit"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+c",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+c"
+    ],
+    "command": "prompt.cancel"
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:backspace",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "backspace"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:delete",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "delete"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:left",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "left"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:right",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "right"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:home",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "home"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:end",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "end"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+a",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+a"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+e",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+e"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+w",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+w"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+u",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+u"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:ctrl+k",
+    "mode": "property-edit",
+    "scope": "",
+    "keys": [
+      "ctrl+k"
+    ],
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:printable",
+    "mode": "property-edit",
+    "scope": "",
+    "class": "printable",
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  },
+  {
+    "kind": "binding",
+    "id": "property-edit:paste",
+    "mode": "property-edit",
+    "scope": "",
+    "class": "paste",
+    "command": "prompt.key",
+    "args": {
+      "key": "$key",
+      "text": "$text"
+    }
+  }
+]
